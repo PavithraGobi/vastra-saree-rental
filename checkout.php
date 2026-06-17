@@ -132,6 +132,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $itemTotal,
                     $address, $city, $pincode, $payment
                 ]);
+                if (!isset($orderId)) {
+                    $orderId = $pdo->lastInsertId();
+                }
             }
 
             // Increment coupon used count
@@ -293,37 +296,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php include 'includes/navbar.php'; ?>
 
 <?php if ($success): ?>
-<!-- ── SUCCESS MODAL ── -->
+<!-- ── ORDER CONFIRMATION ── -->
 <div class="modal-backdrop show">
-    <div class="modal-box">
-        <div class="modal-icon">🎉</div>
-        <h2>Booking Confirmed!</h2>
-        <?php if ($savedAmount > 0): ?>
-            <div class="saved-badge">
-                🎟️ You saved ₹<?= number_format($savedAmount) ?> with coupon!
+    <div class="modal-box order-confirm">
+        <div class="oc-header">
+            <div class="oc-check">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
             </div>
-        <?php endif; ?>
-        <p style="color:var(--light-text); margin-bottom:24px;">
-            Your saree rental has been booked successfully.
-            We'll deliver it to your address before the rental date.
-        </p>
-        
-        <?php if ($waUrl): ?>
-            <div class="wa-group">
-                <a href="<?= htmlspecialchars($waUrl) ?>" 
-                   class="whatsapp-btn" 
-                   target="_blank">
-                    📱 Get Booking Confirmation on WhatsApp
-                </a>
-                <p style="font-size:0.75rem; color:var(--light-text); margin-top:10px;">
-                    Click to receive your order summary and tracking updates
-                </p>
+            <h2>Booking Confirmed</h2>
+            <div class="oc-order-id">Order ID: <strong>#VST<?= str_pad($orderId, 5, '0', STR_PAD_LEFT) ?></strong></div>
+        </div>
+
+        <div class="oc-body">
+            <?php if ($savedAmount > 0): ?>
+                <div class="oc-saved">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58.55 0 1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42z"/></svg>
+                    You saved ₹<?= number_format($savedAmount) ?> with your coupon
+                </div>
+            <?php endif; ?>
+
+            <div class="oc-section-label">Order Summary</div>
+            <?php foreach ($cartItems as $item): ?>
+                <div class="oc-item-row">
+                    <div>
+                        <div class="oc-item-name"><?= htmlspecialchars($item['name']) ?></div>
+                        <div class="oc-item-dates">
+                            <?= date('d M', strtotime($item['rental_from'])) ?> — <?= date('d M Y', strtotime($item['rental_to'])) ?>
+                            · <?= $item['total_days'] ?> day<?= $item['total_days'] > 1 ? 's' : '' ?>
+                        </div>
+                    </div>
+                    <div class="oc-item-amount">₹<?= number_format(($item['price_per_day'] * $item['total_days']) + $item['deposit_amount']) ?></div>
+                </div>
+            <?php endforeach; ?>
+
+            <div class="oc-divider"></div>
+            <div class="oc-total-row">
+                <span>Total Paid</span>
+                <span>₹<?= number_format($finalTotal) ?></span>
             </div>
-        <?php endif; ?>
-        
-        <div style="display:flex; gap:12px; justify-content:center; margin-top:16px;">
-            <a href="/vastra/my-rentals.php" class="btn btn-primary">View My Rentals</a>
-            <a href="/vastra/browse.php" class="btn btn-outline">Continue Shopping</a>
+
+            <div class="oc-delivery">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+                <div>
+                    Delivering to <strong><?= htmlspecialchars($city) ?> - <?= htmlspecialchars($pincode) ?></strong><br>
+                    Payment via <?= htmlspecialchars(strtoupper($payment)) ?> · We'll deliver before your rental start date.
+                </div>
+            </div>
+
+            <div class="oc-actions">
+                <a href="/vastra/my-rentals.php" class="btn btn-primary">View My Rentals</a>
+                <a href="/vastra/browse.php" class="btn btn-outline">Continue Shopping</a>
+            </div>
+
+            <?php if ($waUrl): ?>
+                <div class="oc-wa-link">
+                    <a href="<?= htmlspecialchars($waUrl) ?>" target="_blank">Get this confirmation on WhatsApp →</a>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
