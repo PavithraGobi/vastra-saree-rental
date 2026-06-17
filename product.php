@@ -83,7 +83,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             text-decoration: none;
         }
         .breadcrumb a:hover {
-            color: #6B1F2A;
+            color: var(--maroon);
         }
         
         /* Product Layout */
@@ -97,7 +97,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         /* Image */
         .product-img-wrap {
             position: relative;
-            background: #F8F8F8;
+            background: var(--cream-dark);
             overflow: hidden;
             border-radius: 20px;
         }
@@ -116,8 +116,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             font-weight: 600;
             letter-spacing: 1px;
             text-transform: uppercase;
-            background: #6B1F2A;
-            color: #C9A84C;
+            background: var(--maroon);
+            color: var(--gold);
             border-radius: 30px;
         }
         
@@ -128,7 +128,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         
         .product-occasion-tag {
             display: inline-block;
-            background: #F5F5F5;
+            background: var(--cream-dark);
             color: #666;
             font-size: 11px;
             font-weight: 500;
@@ -140,8 +140,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             width: 44px;
             height: 44px;
             border-radius: 50%;
-            border: 1px solid #EAEAEA;
-            background: #FFFFFF;
+            border: 1px solid var(--border);
+            background: var(--white);
             font-size: 18px;
             cursor: pointer;
             display: flex;
@@ -163,7 +163,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             font-family: 'Playfair Display', serif;
             font-size: 28px;
             font-weight: 500;
-            color: #1A1A1A;
+            color: var(--charcoal);
             margin: 16px 0 12px;
             line-height: 1.2;
         }
@@ -178,10 +178,10 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             font-family: 'Playfair Display', serif;
             font-size: 18px;
             font-weight: 600;
-            color: #6B1F2A;
+            color: var(--maroon);
         }
         .avg-stars {
-            color: #C9A84C;
+            color: var(--gold);
             font-size: 13px;
         }
         .avg-count {
@@ -194,8 +194,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             gap: 24px;
             margin: 20px 0;
             padding: 16px 0;
-            border-top: 1px solid #F0F0F0;
-            border-bottom: 1px solid #F0F0F0;
+            border-top: 1px solid var(--cream-dark);
+            border-bottom: 1px solid var(--cream-dark);
         }
         .meta-item {
             display: flex;
@@ -221,10 +221,10 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         }
         
         .product-pricing {
-            background: #F8F8F8;
+            background: var(--cream-dark);
             padding: 20px;
             margin-bottom: 28px;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             border-radius: 16px;
         }
         .pricing-row {
@@ -239,7 +239,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .pricing-amount {
             font-size: 24px;
             font-weight: 700;
-            color: #6B1F2A;
+            color: var(--maroon);
         }
         .pricing-label {
             font-size: 11px;
@@ -250,7 +250,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .pricing-divider {
             width: 1px;
             height: 40px;
-            background: #EAEAEA;
+            background: var(--border);
         }
         
         /* Professional Date Picker Section */
@@ -276,18 +276,18 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .date-input-wrapper input {
             width: 100%;
             padding: 14px 16px;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             border-radius: 12px;
             font-size: 13px;
             font-family: 'DM Sans', sans-serif;
-            background: #FFFFFF;
+            background: var(--white);
             cursor: pointer;
             transition: all 0.2s;
             color: #333;
         }
         .date-input-wrapper input:focus {
             outline: none;
-            border-color: #C9A84C;
+            border-color: var(--gold);
             box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
         }
         .date-input-wrapper label {
@@ -317,11 +317,11 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         
         /* Price Calculator */
         .price-calculator {
-            background: #F8F8F8;
+            background: var(--cream-dark);
             padding: 16px 20px;
             margin-top: 20px;
             border-radius: 16px;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
         }
         .calc-row {
             display: flex;
@@ -329,7 +329,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             font-size: 13px;
             padding: 10px 0;
             color: #666;
-            border-bottom: 1px solid #EAEAEA;
+            border-bottom: 1px solid var(--border);
         }
         .calc-row:last-child {
             border-bottom: none;
@@ -337,7 +337,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .calc-total {
             font-weight: 700;
             font-size: 16px;
-            color: #6B1F2A;
+            color: var(--maroon);
             margin-top: 4px;
             padding-top: 10px;
         }
@@ -362,19 +362,19 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             border: none;
         }
         .btn-primary {
-            background: #6B1F2A;
-            color: #FFFFFF;
+            background: var(--maroon);
+            color: var(--white);
         }
         .btn-primary:hover {
-            background: #4A1520;
+            background: var(--maroon-dark);
             transform: translateY(-2px);
         }
         .btn-gold {
-            background: #C9A84C;
-            color: #1A1A1A;
+            background: var(--gold);
+            color: var(--charcoal);
         }
         .btn-gold:hover {
-            background: #D4B85C;
+            background: var(--gold-light);
             transform: translateY(-2px);
         }
         
@@ -385,7 +385,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             gap: 8px;
             width: 100%;
             padding: 12px;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             border-radius: 40px;
             color: #666;
             font-size: 12px;
@@ -396,8 +396,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             transition: all 0.2s;
         }
         .avail-btn:hover {
-            border-color: #C9A84C;
-            color: #6B1F2A;
+            border-color: var(--gold);
+            color: var(--maroon);
         }
         
         .trust-badges {
@@ -412,8 +412,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             align-items: center;
             gap: 6px;
             padding: 12px 8px;
-            background: #F8F8F8;
-            border: 1px solid #EAEAEA;
+            background: var(--cream-dark);
+            border: 1px solid var(--border);
             border-radius: 12px;
             font-size: 11px;
             font-weight: 500;
@@ -423,7 +423,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             transition: all 0.2s;
         }
         .trust-badge:hover {
-            border-color: #C9A84C;
+            border-color: var(--gold);
             transform: translateY(-2px);
         }
         .trust-icon {
@@ -434,13 +434,13 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .related-section {
             margin-top: 60px;
             padding: 48px 0;
-            border-top: 1px solid #F0F0F0;
+            border-top: 1px solid var(--cream-dark);
         }
         .sec-title {
             font-family: 'Playfair Display', serif;
             font-size: 24px;
             text-align: center;
-            color: #1A1A1A;
+            color: var(--charcoal);
             margin-bottom: 8px;
         }
         .sec-sub {
@@ -455,8 +455,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             gap: 24px;
         }
         .related-card {
-            background: #FFFFFF;
-            border: 1px solid #EAEAEA;
+            background: var(--white);
+            border: 1px solid var(--border);
             border-radius: 16px;
             overflow: hidden;
             transition: all 0.2s;
@@ -465,7 +465,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         }
         .related-card:hover {
             transform: translateY(-4px);
-            border-color: #C9A84C;
+            border-color: var(--gold);
             box-shadow: 0 8px 20px rgba(0,0,0,0.05);
         }
         .related-img {
@@ -492,7 +492,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .related-price {
             font-size: 16px;
             font-weight: 700;
-            color: #6B1F2A;
+            color: var(--maroon);
         }
         .related-price small {
             font-size: 11px;
@@ -516,11 +516,11 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .reviews-title {
             font-family: 'Playfair Display', serif;
             font-size: 22px;
-            color: #1A1A1A;
+            color: var(--charcoal);
         }
         .write-review-btn {
-            background: #C9A84C;
-            color: #1A1A1A;
+            background: var(--gold);
+            color: var(--charcoal);
             padding: 8px 20px;
             border-radius: 30px;
             font-size: 12px;
@@ -530,11 +530,11 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             transition: all 0.2s;
         }
         .write-review-btn:hover {
-            background: #D4B85C;
+            background: var(--gold-light);
         }
         .review-card {
-            background: #FFFFFF;
-            border: 1px solid #F0F0F0;
+            background: var(--white);
+            border: 1px solid var(--cream-dark);
             border-radius: 16px;
             padding: 20px;
             margin-bottom: 16px;
@@ -554,8 +554,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             width: 40px;
             height: 40px;
             border-radius: 50%;
-            background: #6B1F2A;
-            color: #FFFFFF;
+            background: var(--maroon);
+            color: var(--white);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -570,7 +570,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             color: #999;
         }
         .review-stars {
-            color: #C9A84C;
+            color: var(--gold);
             font-size: 12px;
         }
         .review-text {
@@ -603,7 +603,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             visibility: visible;
         }
         .review-modal-box {
-            background: #FFFFFF;
+            background: var(--white);
             border-radius: 20px;
             padding: 32px;
             width: 100%;
@@ -612,7 +612,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .review-modal-title {
             font-family: 'Playfair Display', serif;
             font-size: 22px;
-            color: #1A1A1A;
+            color: var(--charcoal);
             margin-bottom: 16px;
         }
         .star-rating {
@@ -627,12 +627,12 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             transition: color 0.2s;
         }
         .star.active, .star:hover {
-            color: #C9A84C;
+            color: var(--gold);
         }
         .review-textarea {
             width: 100%;
             padding: 12px;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             border-radius: 12px;
             font-size: 13px;
             resize: vertical;
@@ -640,7 +640,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
             outline: none;
         }
         .review-textarea:focus {
-            border-color: #C9A84C;
+            border-color: var(--gold);
         }
         .modal-btns {
             display: flex;
@@ -650,8 +650,8 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         
         /* Flatpickr Custom Theme */
         .flatpickr-calendar {
-            background: #FFFFFF;
-            border: 1px solid #EAEAEA;
+            background: var(--white);
+            border: 1px solid var(--border);
             border-radius: 16px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.1);
             font-family: 'DM Sans', sans-serif;
@@ -660,27 +660,27 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         .flatpickr-day.selected,
         .flatpickr-day.startRange,
         .flatpickr-day.endRange {
-            background: #6B1F2A;
-            border-color: #6B1F2A;
+            background: var(--maroon);
+            border-color: var(--maroon);
             color: #fff;
         }
         .flatpickr-day.selected:hover,
         .flatpickr-day.startRange:hover,
         .flatpickr-day.endRange:hover {
-            background: #4A1520;
-            border-color: #4A1520;
+            background: var(--maroon-dark);
+            border-color: var(--maroon-dark);
         }
         .flatpickr-day.inRange {
             background: rgba(107,31,42,0.1);
             border-color: rgba(107,31,42,0.1);
         }
         .flatpickr-day.today {
-            border-color: #C9A84C;
+            border-color: var(--gold);
         }
         .flatpickr-day.today:hover {
-            background: #C9A84C;
-            border-color: #C9A84C;
-            color: #1A1A1A;
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--charcoal);
         }
         .flatpickr-current-month .flatpickr-monthDropdown-months,
         .flatpickr-current-month input.cur-year {
@@ -688,13 +688,13 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         }
         .flatpickr-months .flatpickr-prev-month,
         .flatpickr-months .flatpickr-next-month {
-            fill: #6B1F2A;
+            fill: var(--maroon);
         }
         .flatpickr-weekdays {
-            background: #FAFAFA;
+            background: var(--cream);
         }
         .flatpickr-weekday {
-            color: #6B1F2A;
+            color: var(--maroon);
             font-weight: 600;
         }
         
@@ -880,7 +880,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
 <div class="review-modal" id="reviewModal">
     <div class="review-modal-box">
         <h2 class="review-modal-title">Write a Review</h2>
-        <select id="rentalSelect" style="width:100%; padding:12px; border:1px solid #EAEAEA; border-radius:12px; margin-bottom:16px;">
+        <select id="rentalSelect" style="width:100%; padding:12px; border:1px solid var(--border); border-radius:12px; margin-bottom:16px;">
             <option value="">Select your rental</option>
             <?php
             $stmt = $pdo->prepare("SELECT id, rental_from, rental_to FROM rentals WHERE user_id = ? AND saree_id = ?");
@@ -900,7 +900,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
         
         <div class="modal-btns">
             <button class="btn-lg btn-primary" style="padding:10px;" onclick="submitReview(<?= $saree['id'] ?>)">Submit</button>
-            <button class="btn-lg" style="background:#F5F5F5; color:#666;" onclick="closeReviewModal()">Cancel</button>
+            <button class="btn-lg" style="background:var(--cream-dark); color:#666;" onclick="closeReviewModal()">Cancel</button>
         </div>
     </div>
 </div>
