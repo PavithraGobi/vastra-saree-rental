@@ -743,7 +743,7 @@ if (isUserLoggedIn() && isset($pdo)) {
 }
 
 @media (max-width: 600px) {
-    .top-bar-left a:not(.currency-selector) {
+    .top-bar-left a {
         display: none;
     }
     .logo h1 {
@@ -759,10 +759,6 @@ if (isUserLoggedIn() && isset($pdo)) {
 <!-- 1st NAVBAR: Top Bar - Maroon -->
 <div class="top-bar">
     <div class="top-bar-left">
-        <select class="currency-selector">
-            <option>INR</option>
-            <option>USD</option>
-        </select>
         <a href="/vastra/showrooms.php">Pickup Points</a>
         <a href="/vastra/about.php">About Us</a>
     </div>

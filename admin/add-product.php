@@ -10,7 +10,7 @@ $success = '';
 // Create uploads directory if it doesn't exist
 $uploadDir = __DIR__ . '/../uploads/sarees/';
 if (!is_dir($uploadDir)) {
-    mkdir($uploadDir, 0777, true);
+    mkdir($uploadDir, 0755, true);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -36,8 +36,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $file = $_FILES['image'];
             $ext = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
             $allowed = ['jpg', 'jpeg', 'png', 'webp'];
-            
-            if (in_array($ext, $allowed) && $file['size'] <= 5 * 1024 * 1024) {
+            $allowedMime = ['image/jpeg', 'image/png', 'image/webp'];
+
+            // Real validation: confirm the file is actually an image by reading its
+            // binary header — a renamed .php-as-.jpg will fail getimagesize() even
+            // if the extension check above would have passed it.
+            $imageInfo = @getimagesize($file['tmp_name']);
+
+            if (
+                in_array($ext, $allowed) &&
+                $file['size'] <= 5 * 1024 * 1024 &&
+                $imageInfo !== false &&
+                in_array($imageInfo['mime'], $allowedMime)
+            ) {
                 $filename = 'saree_' . time() . '_' . uniqid() . '.' . $ext;
                 $destination = $uploadDir . $filename;
                 
@@ -47,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'Failed to upload image.';
                 }
             } else {
-                $error = 'Invalid image format or size too large.';
+                $error = 'Invalid image file. Please upload a genuine JPG, PNG or WEBP image under 5MB.';
             }
         } elseif (!empty($_POST['image_url'])) {
             $image = trim($_POST['image_url']);
@@ -77,6 +88,7 @@ $badges = ['' => 'None', 'New' => 'New', 'Popular' => 'Popular', 'Premium' => 'P
 <head>
     <meta charset="UTF-8">
     <title>Add Saree - VASTRA Admin</title>
+    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/vastra/css/style.css">
     <style>

@@ -54,6 +54,7 @@ $src = str_starts_with($img, 'http') ? $img : '/vastra/uploads/sarees/' . $img;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($saree['name']) ?> — VASTRA™</title>
+    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/vastra/css/style.css">
     <style>
