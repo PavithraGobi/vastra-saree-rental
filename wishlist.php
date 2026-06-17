@@ -30,7 +30,7 @@ $wishlist = $stmt->fetchAll();
         }
         
         .page-banner {
-            background: linear-gradient(135deg, #1a0a0e, #3E1F1F);
+            background: linear-gradient(135deg, #1a0a0e, var(--dark-brown));
             padding: 48px 5%;
             text-align: center;
         }
@@ -63,20 +63,20 @@ $wishlist = $stmt->fetchAll();
             background: #fff;
             border-radius: 16px;
             overflow: hidden;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             transition: all 0.2s;
             position: relative;
         }
         .wish-card:hover {
             transform: translateY(-4px);
-            border-color: #C9A84C;
+            border-color: var(--gold);
         }
         
         .wish-img {
             height: 260px;
             overflow: hidden;
             position: relative;
-            background: #F5F5F5;
+            background: var(--cream-dark);
         }
         .wish-img img {
             width: 100%;
@@ -124,7 +124,7 @@ $wishlist = $stmt->fetchAll();
             font-family: 'Playfair Display', serif;
             font-size: 15px;
             font-weight: 600;
-            color: #1A1A1A;
+            color: var(--charcoal);
             margin-bottom: 4px;
         }
         .wish-sub {
@@ -135,7 +135,7 @@ $wishlist = $stmt->fetchAll();
         .wish-price {
             font-size: 16px;
             font-weight: 700;
-            color: #6B1F2A;
+            color: var(--maroon);
             margin-bottom: 12px;
         }
         .wish-price span {
@@ -160,14 +160,14 @@ $wishlist = $stmt->fetchAll();
             background: #fff;
         }
         .btn-outline:hover {
-            border-color: #C9A84C;
-            color: #6B1F2A;
+            border-color: var(--gold);
+            color: var(--maroon);
         }
         .btn-primary {
             flex: 1;
             text-align: center;
             padding: 8px;
-            background: #6B1F2A;
+            background: var(--maroon);
             border-radius: 30px;
             font-size: 11px;
             font-weight: 500;
@@ -175,7 +175,7 @@ $wishlist = $stmt->fetchAll();
             color: #fff;
         }
         .btn-primary:hover {
-            background: #4A1520;
+            background: var(--maroon-dark);
         }
         .btn-primary.disabled {
             opacity: 0.5;
@@ -186,7 +186,7 @@ $wishlist = $stmt->fetchAll();
             text-align: center;
             padding: 60px;
             background: #fff;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             border-radius: 20px;
         }
         .empty-icon {

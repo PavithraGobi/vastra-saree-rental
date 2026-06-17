@@ -36,7 +36,7 @@ $grandTotal = $rentalTotal + $depositTotal;
         }
         
         .page-banner {
-            background: linear-gradient(135deg, #1a0a0e, #3E1F1F);
+            background: linear-gradient(135deg, #1a0a0e, var(--dark-brown));
             padding: 48px 5%;
             text-align: center;
         }
@@ -64,21 +64,21 @@ $grandTotal = $rentalTotal + $depositTotal;
         /* Cart Items */
         .cart-panel {
             background: #fff;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             border-radius: 20px;
             overflow: hidden;
         }
         .cart-panel-header {
             padding: 16px 20px;
-            border-bottom: 1px solid #EAEAEA;
+            border-bottom: 1px solid var(--border);
             font-weight: 600;
-            color: #1A1A1A;
+            color: var(--charcoal);
         }
         .cart-item {
             display: flex;
             gap: 16px;
             padding: 16px 20px;
-            border-bottom: 1px solid #F0F0F0;
+            border-bottom: 1px solid var(--cream-dark);
             position: relative;
         }
         .cart-item:last-child {
@@ -89,7 +89,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             height: 85px;
             object-fit: cover;
             border-radius: 12px;
-            background: #F5F5F5;
+            background: var(--cream-dark);
         }
         .cart-item-info {
             flex: 1;
@@ -98,7 +98,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             font-family: 'Playfair Display', serif;
             font-size: 15px;
             font-weight: 600;
-            color: #1A1A1A;
+            color: var(--charcoal);
             margin-bottom: 4px;
         }
         .cart-item-dates {
@@ -114,7 +114,7 @@ $grandTotal = $rentalTotal + $depositTotal;
         .cart-item-price {
             font-size: 15px;
             font-weight: 700;
-            color: #6B1F2A;
+            color: var(--maroon);
         }
         .cart-remove {
             background: none;
@@ -131,8 +131,8 @@ $grandTotal = $rentalTotal + $depositTotal;
         
         /* Summary Panel */
         .summary-panel {
-            background: #FAFAFA;
-            border: 1px solid #EAEAEA;
+            background: var(--cream);
+            border: 1px solid var(--border);
             border-radius: 20px;
             padding: 20px;
             height: fit-content;
@@ -143,7 +143,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             font-size: 18px;
             margin-bottom: 16px;
             padding-bottom: 12px;
-            border-bottom: 1px solid #EAEAEA;
+            border-bottom: 1px solid var(--border);
         }
         .summary-row {
             display: flex;
@@ -155,8 +155,8 @@ $grandTotal = $rentalTotal + $depositTotal;
         .summary-row.total {
             font-size: 16px;
             font-weight: 700;
-            color: #1A1A1A;
-            border-top: 1px solid #EAEAEA;
+            color: var(--charcoal);
+            border-top: 1px solid var(--border);
             margin-top: 8px;
             padding-top: 12px;
         }
@@ -171,8 +171,8 @@ $grandTotal = $rentalTotal + $depositTotal;
         .checkout-btn {
             display: block;
             text-align: center;
-            background: #C9A84C;
-            color: #1A1A1A;
+            background: var(--gold);
+            color: var(--charcoal);
             padding: 12px;
             border-radius: 40px;
             text-decoration: none;
@@ -181,7 +181,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             transition: background 0.2s;
         }
         .checkout-btn:hover {
-            background: #D4B85C;
+            background: var(--gold-light);
         }
         .continue-shopping {
             display: block;
@@ -192,7 +192,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             text-decoration: none;
         }
         .continue-shopping:hover {
-            color: #6B1F2A;
+            color: var(--maroon);
         }
         
         .empty-state {
@@ -201,7 +201,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             text-align: center;
             padding: 60px;
             background: #fff;
-            border: 1px solid #EAEAEA;
+            border: 1px solid var(--border);
             border-radius: 20px;
         }
         .empty-icon {
