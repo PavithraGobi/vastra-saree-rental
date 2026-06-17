@@ -1,0 +1,161 @@
+<?php
+require_once '../config/db.php';
+require_once '../includes/auth.php';
+requireAdmin();
+
+// Get all bookings for calendar
+$stmt = $pdo->query("
+    SELECT r.*, s.name as saree_name, u.name as user_name
+    FROM rentals r
+    JOIN sarees s ON r.saree_id = s.id
+    JOIN users u ON r.user_id = u.id
+    ORDER BY r.rental_from DESC
+");
+$bookings = $stmt->fetchAll();
+
+// Group bookings by date
+$bookingsByDate = [];
+foreach ($bookings as $b) {
+    $from = date('Y-m-d', strtotime($b['rental_from']));
+    $to = date('Y-m-d', strtotime($b['rental_to']));
+    $bookingsByDate[$from][] = $b;
+    if ($from != $to) {
+        $bookingsByDate[$to][] = $b;
+    }
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Calendar View - VASTRA Admin</title>
+    <link rel="stylesheet" href="/vastra/css/style.css">
+    <style>
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .calendar-day {
+            background: white;
+            border: 1px solid #E8DCCC;
+            border-radius: 8px;
+            padding: 10px;
+            min-height: 120px;
+        }
+        .calendar-day-header {
+            font-weight: bold;
+            color: #6B1F2A;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #E8DCCC;
+        }
+        .calendar-event {
+            background: #FFF3E0;
+            border-radius: 4px;
+            padding: 4px 6px;
+            margin-bottom: 4px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .calendar-event:hover {
+            background: #FFE0B2;
+        }
+        .empty-day {
+            background: #FDF9F5;
+            color: #999;
+            text-align: center;
+            padding-top: 40px;
+        }
+        .weekday {
+            text-align: center;
+            padding: 10px;
+            font-weight: 600;
+            color: #4A3728;
+        }
+    </style>
+</head>
+<body>
+
+<?php include '../includes/navbar.php'; ?>
+
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <a href="/vastra/admin/dashboard.php">📊 Dashboard</a>
+        <a href="/vastra/admin/contact-messages.php">✉️ Messages</a>
+        <a href="/vastra/admin/manage-products.php">🥻 Sarees</a>
+        <a href="/vastra/admin/add-product.php">➕ Add Saree</a>
+        <a href="/vastra/admin/orders.php">📦 Orders</a>
+        <a href="/vastra/admin/users.php">👥 Users</a>
+            <a href="/vastra/admin/calendar-view.php">📅 Calendar</a>
+        <a href="/vastra/admin/return-management.php">🔄 Returns</a>
+        <a href="/vastra/admin/rental-reports.php">📋 Reports</a>
+        <a href="/vastra/admin/coupons.php">🎟️ Coupons</a>
+        <a href="/vastra/admin/calendar-view.php" class="active">📅 Calendar</a>
+        <a href="/vastra/index.php">🏠 View Site</a>
+    </aside>
+
+    <main class="admin-content">
+        <h1 class="admin-title">📅 Booking Calendar</h1>
+
+        <div class="admin-card">
+            <div class="weekday" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px;">
+                <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+    </main>
+</div>
+
+<script>
+const bookings = <?= json_encode($bookingsByDate) ?>;
+const today = new Date();
+const currentMonth = today.getMonth();
+const currentYear = today.getFullYear();
+
+function getDaysInMonth(year, month) {
+    return new Date(year, month + 1, 0).getDate();
+}
+
+function renderCalendar() {
+    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = getDaysInMonth(currentYear, currentMonth);
+    const calendarGrid = document.getElementById('calendarGrid');
+    calendarGrid.innerHTML = '';
+    
+    // Empty cells for days before month starts
+    for (let i = 0; i < firstDay; i++) {
+        const emptyCell = document.createElement('div');
+        emptyCell.className = 'calendar-day empty-day';
+        emptyCell.innerHTML = '';
+        calendarGrid.appendChild(emptyCell);
+    }
+    
+    // Fill days of month
+    for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayCell = document.createElement('div');
+        dayCell.className = 'calendar-day';
+        
+        let eventsHtml = `<div class="calendar-day-header">${day}</div>`;
+        
+        if (bookings[dateStr]) {
+            bookings[dateStr].forEach(booking => {
+                eventsHtml += `<div class="calendar-event" title="Customer: ${booking.user_name}">
+                    ${booking.saree_name}<br>
+                    <small>${booking.user_name}</small>
+                </div>`;
+            });
+        }
+        
+        dayCell.innerHTML = eventsHtml;
+        calendarGrid.appendChild(dayCell);
+    }
+}
+
+renderCalendar();
+</script>
+
+</body>
+</html>

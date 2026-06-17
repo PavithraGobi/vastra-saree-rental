@@ -1,0 +1,5 @@
+settings.env
+uploads/sarees/*
+!uploads/sarees/.gitkeep
+.DS_Store
+*.log
