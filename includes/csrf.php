@@ -38,3 +38,33 @@ function csrfVerify() {
         die('Invalid request. Please refresh the page and try again.');
     }
 }
+
+/**
+ * Same check as csrfVerify() but for token-protected links (GET requests),
+ * e.g. delete links: <a href="?delete=5&csrf_token=...">
+ * Use csrfTokenQS() below to build the link.
+ */
+function csrfVerifyGet() {
+    $submitted = $_GET['csrf_token'] ?? '';
+    $expected = $_SESSION['csrf_token'] ?? '';
+
+    if (empty($submitted) || empty($expected) || !hash_equals($expected, $submitted)) {
+        http_response_code(403);
+        die('Invalid request. Please refresh the page and try again.');
+    }
+}
+
+/**
+ * Returns "csrf_token=xxxx" for appending to a link's query string.
+ * Usage: <a href="?delete=5&<?= csrfTokenQS() ?>">Delete</a>
+ */
+function csrfTokenQS() {
+    return 'csrf_token=' . urlencode(csrfToken());
+}
+
+/**
+ * Alias of csrfTokenQS() — same output, kept for files that call this name.
+ */
+function csrfQueryParam() {
+    return csrfTokenQS();
+}

@@ -1,21 +1,33 @@
 <?php
 require_once '../config/db.php';
 require_once '../includes/auth.php';
+require_once '../includes/csrf.php';
 requireAdmin();
 
 // Update user role
 if (isset($_POST['update_role'])) {
+    csrfVerify(); // dies with 403 if token missing/invalid
+
     $user_id = (int)$_POST['user_id'];
     $role = $_POST['role'];
-    
+
+    // Only allow known roles — never trust raw POST value into an UPDATE
+    $allowedRoles = ['user', 'admin'];
+    if (!in_array($role, $allowedRoles, true)) {
+        header('Location: users.php?error=invalid_role');
+        exit;
+    }
+
     $stmt = $pdo->prepare("UPDATE users SET role = ? WHERE id = ?");
     $stmt->execute([$role, $user_id]);
     header('Location: users.php?updated=1');
     exit;
 }
 
-// Delete user
+// Delete user — CSRF-protected via token in the query string
 if (isset($_GET['delete'])) {
+    csrfVerifyGet(); // dies with 403 if token missing/invalid
+
     $user_id = (int)$_GET['delete'];
     
     // Don't allow admin to delete themselves
@@ -213,6 +225,7 @@ $customerCount = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user'")->
                                     <td><?= date('d M Y', strtotime($user['created_at'])) ?></td>
                                     <td>
                                         <form method="POST" style="display:flex; gap:5px; align-items:center;">
+                                            <?php csrfField(); ?>
                                             <input type="hidden" name="user_id" value="<?= $user['id'] ?>">
                                             <select name="role" class="role-select">
                                                 <option value="user" <?= $user['role'] == 'user' ? 'selected' : '' ?>>User</option>
@@ -221,7 +234,7 @@ $customerCount = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user'")->
                                             <button type="submit" name="update_role" class="btn-sm btn-edit">Update</button>
                                         </form>
                                         <?php if ($user['id'] != $_SESSION['user_id']): ?>
-                                            <a href="?delete=<?= $user['id'] ?>" class="btn-sm btn-delete" onclick="return confirm('Delete this user?')">Delete</a>
+                                            <a href="?delete=<?= $user['id'] ?>&<?= csrfTokenQS() ?>" class="btn-sm btn-delete" onclick="return confirm('Delete this user?')">Delete</a>
                                         <?php endif; ?>
                                     </td>
                                 </tr>

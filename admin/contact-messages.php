@@ -1,10 +1,13 @@
 <?php
 require_once '../config/db.php';
 require_once '../includes/auth.php';
+require_once '../includes/csrf.php';
 requireAdmin();
 
 // Mark as read
 if (isset($_GET['read'])) {
+    csrfVerifyGet(); // dies with 403 if token missing/invalid
+
     $id = (int)$_GET['read'];
     $pdo->prepare("UPDATE contact_messages SET is_read = 1 WHERE id = ?")->execute([$id]);
     header('Location: contact-messages.php');
@@ -13,6 +16,8 @@ if (isset($_GET['read'])) {
 
 // Delete message
 if (isset($_GET['delete'])) {
+    csrfVerifyGet(); // dies with 403 if token missing/invalid
+
     $id = (int)$_GET['delete'];
     $pdo->prepare("DELETE FROM contact_messages WHERE id = ?")->execute([$id]);
     header('Location: contact-messages.php?deleted=1');
@@ -21,6 +26,8 @@ if (isset($_GET['delete'])) {
 
 // Send reply
 if (isset($_POST['send_reply'])) {
+    csrfVerify(); // dies with 403 if token missing/invalid
+
     $message_id = (int)$_POST['message_id'];
     $reply_text = trim($_POST['reply_text']);
     $user_email = trim($_POST['user_email']);
@@ -290,6 +297,7 @@ $totalCount = count($messages);
                     
                     <div class="reply-box" id="replyBox-<?= $msg['id'] ?>">
                         <form method="POST">
+                            <?php csrfField(); ?>
                             <input type="hidden" name="message_id" value="<?= $msg['id'] ?>">
                             <input type="hidden" name="user_email" value="<?= htmlspecialchars($msg['email']) ?>">
                             <input type="hidden" name="user_name" value="<?= htmlspecialchars($msg['name']) ?>">
@@ -300,10 +308,10 @@ $totalCount = count($messages);
                     
                     <div class="message-actions">
                         <?php if (!$msg['is_read']): ?>
-                            <a href="?read=<?= $msg['id'] ?>" class="btn-sm btn-read">✓ Mark as Read</a>
+                            <a href="?read=<?= $msg['id'] ?>&<?= csrfTokenQS() ?>" class="btn-sm btn-read">✓ Mark as Read</a>
                         <?php endif; ?>
                         <button onclick="toggleReply(<?= $msg['id'] ?>)" class="btn-sm btn-reply">✉️ Reply</button>
-                        <a href="?delete=<?= $msg['id'] ?>" class="btn-sm btn-delete" onclick="return confirm('Delete this message?')">🗑️ Delete</a>
+                        <a href="?delete=<?= $msg['id'] ?>&<?= csrfTokenQS() ?>" class="btn-sm btn-delete" onclick="return confirm('Delete this message?')">🗑️ Delete</a>
                     </div>
                 </div>
             <?php endforeach; ?>
