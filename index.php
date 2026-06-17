@@ -280,81 +280,84 @@ $sareeSVGs = [
             gap: 28px;
         }
         .saree-card-pro {
-            background: #fff;
-            border-radius: 20px;
+            background: var(--white);
             overflow: hidden;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-            transition: all 0.3s;
+            transition: all 0.35s ease;
             position: relative;
-            border: 1px solid #eee;
         }
         .saree-card-pro:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 12px 30px rgba(0,0,0,0.1);
-            border-color: #C9A84C;
+            box-shadow: var(--shadow-lg);
         }
         .saree-card-img {
             height: 300px;
             position: relative;
             overflow: hidden;
-            background: #f5f5f5;
+            background: var(--cream-dark);
         }
         .saree-card-img img {
             width: 100%;
             height: 100%;
             object-fit: cover;
-            transition: transform 0.5s;
+            transition: transform 0.6s ease;
         }
         .saree-card-pro:hover .saree-card-img img {
-            transform: scale(1.05);
+            transform: scale(1.06);
         }
-        
-        /* Card Action Icons - Top Right */
-        .card-action-icons {
+
+        /* Wishlist — alone in corner, never competes with overlay */
+        .wish-corner-btn {
             position: absolute;
             top: 12px;
             right: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            z-index: 4;
-            opacity: 0;
-            transform: translateX(10px);
-            transition: all 0.25s ease;
-        }
-        .saree-card-pro:hover .card-action-icons {
-            opacity: 1;
-            transform: translateX(0);
-        }
-        .card-icon-btn {
-            width: 36px;
-            height: 36px;
+            width: 34px;
+            height: 34px;
             border-radius: 50%;
-            background: #fff;
+            background: rgba(255,255,255,0.92);
             border: none;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+            font-size: 14px;
+            z-index: 4;
             transition: all 0.2s ease;
+        }
+        .wish-corner-btn:hover { background: var(--white); transform: scale(1.08); }
+        .wish-corner-btn.wishlisted { color: #C53030; }
+
+        /* Single centered overlay — one action, no competing zones */
+        .card-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(43,18,22,0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+        .saree-card-pro:hover .card-overlay {
+            opacity: 1;
+            background: rgba(43,18,22,0.42);
+        }
+        .quick-view-btn {
+            padding: 10px 26px;
+            background: var(--cream);
+            color: var(--maroon-dark);
+            border: none;
+            border-radius: 30px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            cursor: pointer;
             text-decoration: none;
-            color: #4A3728;
-            font-size: 1rem;
+            transform: translateY(8px);
+            transition: transform 0.3s ease, background 0.2s ease;
         }
-        .card-icon-btn:hover {
-            background: #6B1F2A;
-            color: #fff;
-            transform: scale(1.05);
-        }
-        .card-icon-btn.wishlisted {
-            background: #FFF5F5;
-            color: #e53e3e;
-        }
-        .card-icon-btn.wishlisted:hover {
-            background: #e53e3e;
-            color: #fff;
-        }
+        .saree-card-pro:hover .quick-view-btn { transform: translateY(0); }
+        .quick-view-btn:hover { background: var(--white); }
         
         .saree-badge-pro {
             position: absolute;
@@ -366,13 +369,13 @@ $sareeSVGs = [
             font-weight: 600;
             letter-spacing: 1px;
             text-transform: uppercase;
-            z-index: 2;
+            z-index: 3;
         }
-        .badge-premium { background: #1a1a1a; color: #C9A84C; }
-        .badge-popular { background: #6B1F2A; color: #fff; }
-        .badge-new { background: #C9A84C; color: #1a1a1a; }
+        .badge-premium { background: var(--charcoal); color: var(--gold); }
+        .badge-popular { background: var(--maroon); color: var(--white); }
+        .badge-new { background: var(--gold); color: var(--charcoal); }
         
-        .saree-card-body { padding: 16px; }
+        .saree-card-body { padding: 16px 4px; }
         .saree-card-name {
             font-family: 'Playfair Display', serif;
             font-size: 1rem;
@@ -381,7 +384,7 @@ $sareeSVGs = [
         }
         .saree-card-sub {
             font-size: 0.7rem;
-            color: #888;
+            color: var(--light-text);
             margin-bottom: 12px;
         }
         .saree-card-price {
@@ -390,42 +393,26 @@ $sareeSVGs = [
             gap: 6px;
             margin-bottom: 14px;
         }
-        .price-big { font-size: 1.2rem; font-weight: 700; color: #6B1F2A; }
-        .price-sm { font-size: 0.7rem; color: #999; }
+        .price-big { font-size: 1.2rem; font-weight: 700; color: var(--maroon); }
+        .price-sm { font-size: 0.7rem; color: var(--light-text); }
         
-        .saree-card-btns {
-            display: flex;
-            gap: 10px;
-        }
-        .btn-view {
-            flex: 1;
-            text-align: center;
-            padding: 8px;
-            border: 1px solid #C9A84C;
-            border-radius: 40px;
-            font-size: 0.7rem;
-            font-weight: 600;
-            color: #6B1F2A;
-            text-decoration: none;
-            background: transparent;
-        }
-        .btn-view:hover {
-            background: #C9A84C;
-            color: #1a1a1a;
-        }
         .btn-book {
-            flex: 1;
+            display: block;
+            width: 100%;
             text-align: center;
-            padding: 8px;
-            background: #6B1F2A;
+            padding: 9px;
+            background: var(--maroon);
             border-radius: 40px;
             font-size: 0.7rem;
             font-weight: 600;
-            color: #fff;
+            letter-spacing: 0.5px;
+            color: var(--white);
             text-decoration: none;
+            border: none;
+            cursor: pointer;
         }
         .btn-book:hover {
-            background: #4A1520;
+            background: var(--maroon-dark);
         }
         
         /* How It Works */
@@ -626,15 +613,13 @@ $sareeSVGs = [
                         <?php if ($saree['badge']): ?>
                             <span class="saree-badge-pro badge-<?= strtolower($saree['badge']) ?>"><?= htmlspecialchars($saree['badge']) ?></span>
                         <?php endif; ?>
-                        
-                        <!-- Action Icons -->
-                        <div class="card-action-icons">
-                            <button class="card-icon-btn wishlist-icon <?= $isWished ? 'wishlisted' : '' ?>" onclick="event.preventDefault(); toggleWishlist(<?= $saree['id'] ?>, this)" title="Add to Wishlist">
-                                <?= $isWished ? '❤️' : '🤍' ?>
-                            </button>
-                            <a href="/vastra/availability.php?id=<?= $saree['id'] ?>" class="card-icon-btn" title="Check Availability" onclick="event.stopPropagation();">
-                                🗓️
-                            </a>
+
+                        <button class="wish-corner-btn <?= $isWished ? 'wishlisted' : '' ?>" onclick="event.preventDefault(); toggleWishlist(<?= $saree['id'] ?>, this)" title="<?= $isWished ? 'Remove from wishlist' : 'Add to wishlist' ?>">
+                            <?= $isWished ? '❤️' : '🤍' ?>
+                        </button>
+
+                        <div class="card-overlay">
+                            <a href="/vastra/product.php?id=<?= $saree['id'] ?>" class="quick-view-btn">Quick View</a>
                         </div>
                     </div>
                     <div class="saree-card-body">
@@ -644,10 +629,7 @@ $sareeSVGs = [
                             <span class="price-big">₹<?= number_format($saree['price_per_day']) ?></span>
                             <span class="price-sm">/ day</span>
                         </div>
-                        <div class="saree-card-btns">
-                            <a href="/vastra/product.php?id=<?= $saree['id'] ?>" class="btn-view">View Details</a>
-                            <a href="/vastra/product.php?id=<?= $saree['id'] ?>" class="btn-book">Rent Now →</a>
-                        </div>
+                        <a href="/vastra/product.php?id=<?= $saree['id'] ?>" class="btn-book">Rent Now →</a>
                     </div>
                 </div>
                 <?php endforeach; ?>
