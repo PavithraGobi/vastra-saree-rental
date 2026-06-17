@@ -65,7 +65,7 @@ $grandTotal = $rentalTotal + $depositTotal;
         .cart-panel {
             background: #fff;
             border: 1px solid var(--border);
-            border-radius: 20px;
+            border-radius: 8px;
             overflow: hidden;
         }
         .cart-panel-header {
@@ -133,7 +133,7 @@ $grandTotal = $rentalTotal + $depositTotal;
         .summary-panel {
             background: var(--cream);
             border: 1px solid var(--border);
-            border-radius: 20px;
+            border-radius: 8px;
             padding: 20px;
             height: fit-content;
             position: sticky;
@@ -171,8 +171,8 @@ $grandTotal = $rentalTotal + $depositTotal;
         .checkout-btn {
             display: block;
             text-align: center;
-            background: var(--gold);
-            color: var(--charcoal);
+            background: var(--maroon);
+            color: var(--white);
             padding: 12px;
             border-radius: 40px;
             text-decoration: none;
@@ -181,7 +181,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             transition: background 0.2s;
         }
         .checkout-btn:hover {
-            background: var(--gold-light);
+            background: var(--maroon-dark);
         }
         .continue-shopping {
             display: block;
@@ -202,7 +202,7 @@ $grandTotal = $rentalTotal + $depositTotal;
             padding: 60px;
             background: #fff;
             border: 1px solid var(--border);
-            border-radius: 20px;
+            border-radius: 8px;
         }
         .empty-icon {
             font-size: 48px;

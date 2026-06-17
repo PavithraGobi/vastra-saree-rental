@@ -42,6 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Return Request - VASTRA™</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/vastra/css/style.css">
     <style>
         .return-card { background: #fff; border-radius: 16px; padding: 24px; margin-bottom: 20px; border: 1px solid #e8d5c0; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }

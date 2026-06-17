@@ -6,6 +6,11 @@ $stmt = $pdo->prepare("SELECT * FROM sarees WHERE available = 1 ORDER BY created
 $stmt->execute();
 $featured = $stmt->fetchAll();
 
+// New Arrivals carousel — newest items, separate from the Featured grid below
+$naStmt = $pdo->prepare("SELECT * FROM sarees WHERE available = 1 ORDER BY id DESC LIMIT 10");
+$naStmt->execute();
+$newArrivals = $naStmt->fetchAll();
+
 // Get wishlist status for current user
 $wishlisted = [];
 if (isset($_SESSION['user_id'])) {
@@ -23,6 +28,37 @@ $sareeSVGs = [
     ['#744210', '#C9A84C', '#4a2800'],
     ['#553C9A', '#E2C97E', '#3a2870'],
     ['#6B2737', '#C9A84C', '#4a1525'],
+];
+
+// Hero slider content — edit this array to change slides
+$heroSlides = [
+    [
+        'eyebrow' => 'PREMIUM SAREE RENTAL',
+        'line1'   => 'Rent the',
+        'line2'   => 'Tradition',
+        'desc'    => 'Handpicked sarees for every occasion. Delivered to your door.',
+        'cta'     => '/vastra/browse.php',
+        'cta_label' => 'Browse Collection →',
+        'img'     => 'https://images.pexels.com/photos/36951401/pexels-photo-36951401.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    ],
+    [
+        'eyebrow' => 'WEDDING SEASON SPECIAL',
+        'line1'   => 'Bridal Elegance,',
+        'line2'   => 'Without the Cost',
+        'desc'    => 'Kanjivaram & Banarasi silks for your big day, starting at ₹999/day.',
+        'cta'     => '/vastra/browse.php?occasion=Wedding',
+        'cta_label' => 'Shop Bridal →',
+        'img'     => 'https://images.pexels.com/photos/27575174/pexels-photo-27575174.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    ],
+    [
+        'eyebrow' => 'FESTIVAL READY',
+        'line1'   => 'Celebrate in',
+        'line2'   => 'Style',
+        'desc'    => 'Fresh festive arrivals, curated for Sangeet, Pooja & Reception.',
+        'cta'     => '/vastra/browse.php?occasion=Festival',
+        'cta_label' => 'Explore Festive →',
+        'img'     => 'https://images.pexels.com/photos/28943474/pexels-photo-28943474.jpeg?auto=compress&cs=tinysrgb&w=1600',
+    ],
 ];
 ?>
 <!DOCTYPE html>
@@ -46,36 +82,50 @@ $sareeSVGs = [
             color: #2C2C2C;
         }
         
-        /* Hero Banner */
-        .hero-banner-sec { background: #0a0a0a; position: relative; z-index: 1; }
-        .hero-banner-wrap {
+        /* Hero Slider */
+        .hero-banner-sec { background: var(--charcoal); position: relative; z-index: 1; }
+        .hero-slider {
             position: relative;
             height: 85vh;
             min-height: 550px;
             overflow: hidden;
         }
-        .hero-banner-img {
-            width: 100%; height: 100%;
-            object-fit: cover;
-            object-position: center 30%;
-            display: block;
-            opacity: 0.85;
-        }
-        .hero-banner-overlay {
+        .hero-slide {
             position: absolute;
             inset: 0;
-            background: linear-gradient(95deg, rgba(10,10,10,0.92) 0%, rgba(10,10,10,0.65) 45%, rgba(10,10,10,0.2) 70%, rgba(10,10,10,0.05) 100%);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.8s ease;
             display: flex;
             align-items: center;
             padding: 0 8%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
         }
-        .hero-banner-content { max-width: 560px; }
+        .hero-slide.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .hero-slide-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                100deg,
+                rgba(26,10,14,0.92) 0%,
+                rgba(26,10,14,0.72) 38%,
+                rgba(26,10,14,0.25) 70%,
+                rgba(26,10,14,0.05) 100%
+            );
+            z-index: 0;
+        }
+        .hero-banner-content { max-width: 560px; position: relative; z-index: 1; }
         
         .hero-eyebrow-pill {
             display: inline-block;
             background: rgba(201,168,76,0.1);
             border: 1px solid rgba(201,168,76,0.3);
-            color: #C9A84C;
+            color: var(--gold);
             padding: 6px 18px;
             border-radius: 40px;
             font-size: 0.7rem;
@@ -88,7 +138,7 @@ $sareeSVGs = [
         .hero-h1 {
             font-family: 'Playfair Display', serif;
             font-size: clamp(2.8rem, 5vw, 4.5rem);
-            color: #fff;
+            color: var(--white);
             line-height: 1.08;
             margin-bottom: 20px;
             font-weight: 500;
@@ -96,11 +146,11 @@ $sareeSVGs = [
         .hero-h1 .hero-line2 {
             display: block;
             font-weight: 600;
-            color: #fff;
+            color: var(--white);
             font-size: 1em;
         }
         .hero-h1 em {
-            color: #C9A84C;
+            color: var(--gold);
             font-style: italic;
             display: block;
             font-size: 1.05em;
@@ -120,7 +170,7 @@ $sareeSVGs = [
             flex-wrap: wrap;
         }
         .hbtn-gold {
-            background: #C9A84C;
+            background: var(--gold);
             color: #111;
             padding: 12px 30px;
             border-radius: 40px;
@@ -133,7 +183,7 @@ $sareeSVGs = [
             text-decoration: none;
         }
         .hbtn-gold:hover {
-            background: #d4b85c;
+            background: var(--gold-light);
             transform: translateY(-2px);
         }
         .hbtn-ghost {
@@ -151,8 +201,8 @@ $sareeSVGs = [
             text-decoration: none;
         }
         .hbtn-ghost:hover {
-            border-color: #C9A84C;
-            color: #C9A84C;
+            border-color: var(--gold);
+            color: var(--gold);
             transform: translateY(-2px);
         }
         
@@ -169,10 +219,11 @@ $sareeSVGs = [
             color: rgba(255,255,255,0.6);
         }
         .hcs-sep { color: rgba(255,255,255,0.2); }
-        .hcs-num { color: #C9A84C; font-weight: 500; }
+        .hcs-phone-icon { display: inline-flex; align-items: center; gap: 6px; }
+        .hcs-num { color: var(--gold); font-weight: 500; }
         .hcs-book {
-            background: #6B1F2A;
-            color: #C9A84C;
+            background: var(--maroon);
+            color: var(--gold);
             padding: 4px 12px;
             border-radius: 30px;
             font-weight: 600;
@@ -180,9 +231,58 @@ $sareeSVGs = [
             text-transform: uppercase;
             text-decoration: none;
         }
+
+        /* Slider dot navigation */
+        .hero-dots {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 3;
+        }
+        .hero-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.35);
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            transition: all 0.3s;
+        }
+        .hero-dot.active {
+            background: var(--gold);
+            width: 24px;
+            border-radius: 4px;
+        }
+
+        /* Slider arrows */
+        .hero-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.25);
+            color: var(--white);
+            cursor: pointer;
+            z-index: 3;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.25s;
+        }
+        .hero-arrow:hover { background: var(--gold); color: var(--charcoal); border-color: var(--gold); }
+        .hero-arrow.prev { left: 24px; }
+        .hero-arrow.next { right: 24px; }
         
         .hero-stats-strip {
-            background: #fff;
+            background: var(--white);
             border-bottom: 1px solid #eee;
             display: flex;
             justify-content: center;
@@ -199,7 +299,7 @@ $sareeSVGs = [
             font-family: 'Playfair Display', serif;
             font-size: 1.5rem;
             font-weight: 600;
-            color: #6B1F2A;
+            color: var(--maroon);
         }
         .hss-lbl {
             font-size: 0.65rem;
@@ -211,25 +311,26 @@ $sareeSVGs = [
         .hss-sep { width: 1px; height: 30px; background: #e0e0e0; }
         
         @media (max-width: 768px) {
-            .hero-banner-wrap { height: 70vh; }
-            .hero-banner-overlay { padding: 0 5%; }
-            .hero-banner-content { text-align: center; }
+            .hero-slider { height: 70vh; }
+            .hero-slide { padding: 0 5%; }
+            .hero-banner-content { text-align: center; margin: 0 auto; }
             .hero-btn-row { justify-content: center; }
             .hero-contact-strip { justify-content: center; }
             .hss-item { padding: 4px 16px; }
             .hss-sep { display: none; }
+            .hero-arrow { display: none; }
         }
         
-        /* Occasion Section */
+        /* Occasion Section — image tiles */
         .occasion-section {
             padding: 60px 5%;
-            background: #fff;
+            background: var(--white);
         }
         .sec-title {
             font-family: 'Playfair Display', serif;
             font-size: 2rem;
             text-align: center;
-            color: #6B1F2A;
+            color: var(--maroon);
             margin-bottom: 12px;
         }
         .sec-title::after {
@@ -237,41 +338,140 @@ $sareeSVGs = [
             display: block;
             width: 56px;
             height: 3px;
-            background: #C9A84C;
+            background: var(--gold);
             margin: 14px auto 0;
         }
         .sec-sub {
             text-align: center;
-            color: #7A6A5A;
+            color: var(--light-text);
             font-style: italic;
             font-size: 0.9rem;
             margin-bottom: 48px;
         }
         .occasion-row {
             display: flex;
-            gap: 24px;
+            gap: 20px;
             justify-content: center;
             flex-wrap: wrap;
         }
         .occasion-card {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
+            display: block;
             text-decoration: none;
-            width: 90px;
-        }
-        .oc-img-circle {
-            width: 80px;
-            height: 80px;
-            border-radius: 50%;
+            width: 150px;
+            position: relative;
+            border-radius: 12px;
             overflow: hidden;
-            border: 2px solid #f0e8e0;
-            background: #f9f3ee;
+            height: 190px;
         }
-        .oc-img-circle svg { width: 100%; height: 100%; }
-        .occasion-card:hover .oc-img-circle { border-color: #6B1F2A; }
-        .oc-label { font-size: 0.75rem; font-weight: 600; color: #4A3728; }
+        .occasion-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+        .occasion-card:hover img { transform: scale(1.08); }
+        .occasion-card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(43,18,22,0.75) 0%, rgba(43,18,22,0.05) 55%);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 14px;
+        }
+        .oc-label { font-size: 0.78rem; font-weight: 600; color: var(--white); letter-spacing: 0.5px; }
+
+        /* New Arrivals — horizontal scroll carousel */
+        .carousel-section {
+            padding: 50px 0 60px;
+            background: var(--cream);
+            overflow: hidden;
+        }
+        .carousel-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            padding: 0 5%;
+            margin-bottom: 24px;
+        }
+        .carousel-head .sec-title { text-align: left; margin-bottom: 0; }
+        .carousel-head .sec-title::after { margin: 10px 0 0; }
+        .carousel-nav-btns { display: flex; gap: 8px; }
+        .carousel-nav-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid var(--border);
+            background: var(--white);
+            color: var(--maroon);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+        .carousel-nav-btn:hover { background: var(--maroon); color: var(--white); border-color: var(--maroon); }
+        .carousel-track-wrap {
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+            padding: 0 5% 8px;
+        }
+        .carousel-track-wrap::-webkit-scrollbar { display: none; }
+        .carousel-track {
+            display: flex;
+            gap: 20px;
+        }
+        .carousel-card {
+            flex: 0 0 220px;
+            background: var(--white);
+            border-radius: 14px;
+            overflow: hidden;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: block;
+        }
+        .carousel-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        .carousel-card-img { height: 270px; overflow: hidden; position: relative; background: var(--cream-dark); }
+        .carousel-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+        .carousel-card:hover .carousel-card-img img { transform: scale(1.06); }
+        .carousel-new-tag {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: var(--gold);
+            color: var(--charcoal);
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+        .carousel-card-body { padding: 14px; }
+        .carousel-card-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .carousel-card-price { font-size: 0.95rem; font-weight: 700; color: var(--maroon); }
+        .carousel-card-price span { font-size: 0.65rem; font-weight: 400; color: var(--light-text); }
+
+        @media (max-width: 600px) {
+            .carousel-card { flex: 0 0 170px; }
+            .carousel-card-img { height: 210px; }
+            .carousel-nav-btns { display: none; }
+        }
         
         /* Product Grid */
         .saree-grid-pro {
@@ -527,30 +727,41 @@ $sareeSVGs = [
 
 <?php include 'includes/navbar.php'; ?>
 
-<!-- Hero Banner -->
+<!-- Hero Slider -->
 <section class="hero-banner-sec">
-    <div class="hero-banner-wrap">
-        <img src="/vastra/assets/hero-banner.jpg" alt="VASTRA Premium Sarees" class="hero-banner-img" onerror="this.style.display='none'">
-        <div class="hero-banner-overlay">
+    <div class="hero-slider" id="heroSlider">
+        <?php foreach ($heroSlides as $i => $slide): ?>
+        <div class="hero-slide <?= $i === 0 ? 'active' : '' ?>" style="background-image: url('<?= htmlspecialchars($slide['img']) ?>');" data-slide="<?= $i ?>">
+            <div class="hero-slide-overlay"></div>
             <div class="hero-banner-content">
-                <div class="hero-eyebrow-pill">✦ PREMIUM SAREE RENTAL</div>
+                <div class="hero-eyebrow-pill">✦ <?= htmlspecialchars($slide['eyebrow']) ?></div>
                 <h1 class="hero-h1">
-                    <span class="hero-line2">Rent the</span>
-                    <em>Tradition</em>
+                    <span class="hero-line2"><?= htmlspecialchars($slide['line1']) ?></span>
+                    <em><?= htmlspecialchars($slide['line2']) ?></em>
                 </h1>
-                <p class="hero-p">Handpicked sarees for every occasion. Delivered to your door.</p>
+                <p class="hero-p"><?= htmlspecialchars($slide['desc']) ?></p>
                 <div class="hero-btn-row">
-                    <a href="/vastra/browse.php" class="hbtn-gold">Browse Collection →</a>
+                    <a href="<?= htmlspecialchars($slide['cta']) ?>" class="hbtn-gold"><?= htmlspecialchars($slide['cta_label']) ?></a>
                     <a href="#how-it-works" class="hbtn-ghost">How It Works</a>
                 </div>
                 <div class="hero-contact-strip">
-                    <span>📞 Contact</span>
+                    <span class="hcs-phone-icon"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.362 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.338 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg> Contact</span>
                     <span class="hcs-sep">|</span>
                     <span class="hcs-num">+91 98765 43210</span>
                     <span class="hcs-sep">|</span>
                     <a href="/vastra/browse.php" class="hcs-book">BOOK NOW</a>
                 </div>
             </div>
+        </div>
+        <?php endforeach; ?>
+
+        <button class="hero-arrow prev" id="heroPrev" aria-label="Previous slide">‹</button>
+        <button class="hero-arrow next" id="heroNext" aria-label="Next slide">›</button>
+
+        <div class="hero-dots" id="heroDots">
+            <?php foreach ($heroSlides as $i => $slide): ?>
+                <button class="hero-dot <?= $i === 0 ? 'active' : '' ?>" data-slide="<?= $i ?>" aria-label="Go to slide <?= $i + 1 ?>"></button>
+            <?php endforeach; ?>
         </div>
     </div>
 </section>
@@ -572,22 +783,63 @@ $sareeSVGs = [
         <h2 class="sec-title">Shop by Occasion</h2>
         <p class="sec-sub">What are you dressing up for?</p>
         <div class="occasion-row">
-            <?php $occ = ['Wedding','Festival','Party','Reception','Casual','Sangeet','Pooja']; ?>
+            <?php
+            $occasionImages = [
+                'Wedding'   => 'https://images.pexels.com/photos/36951401/pexels-photo-36951401.jpeg?auto=compress&cs=tinysrgb&w=400',
+                'Festival'  => 'https://images.pexels.com/photos/28943474/pexels-photo-28943474.jpeg?auto=compress&cs=tinysrgb&w=400',
+                'Party'     => 'https://images.pexels.com/photos/17184874/pexels-photo-17184874.jpeg?auto=compress&cs=tinysrgb&w=400',
+                'Reception' => 'https://images.pexels.com/photos/35108864/pexels-photo-35108864.jpeg?auto=compress&cs=tinysrgb&w=400',
+                'Casual'    => 'https://images.pexels.com/photos/5704311/pexels-photo-5704311.jpeg?auto=compress&cs=tinysrgb&w=400',
+                'Sangeet'   => 'https://images.pexels.com/photos/35108853/pexels-photo-35108853.jpeg?auto=compress&cs=tinysrgb&w=400',
+                'Pooja'     => 'https://images.pexels.com/photos/27575174/pexels-photo-27575174.jpeg?auto=compress&cs=tinysrgb&w=400',
+            ];
+            $occ = ['Wedding','Festival','Party','Reception','Casual','Sangeet','Pooja'];
+            ?>
             <?php foreach ($occ as $name): ?>
             <a href="/vastra/browse.php?occasion=<?= $name ?>" class="occasion-card">
-                <div class="oc-img-circle">
-                    <svg viewBox="0 0 88 88" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="44" cy="44" r="44" fill="#6B1F2A"/>
-                        <circle cx="44" cy="36" r="5" fill="#C9A84C"/>
-                        <text x="44" y="73" text-anchor="middle" fill="#C9A84C" font-size="7" font-family="Georgia,serif"><?= strtoupper(substr($name,0,4)) ?></text>
-                    </svg>
+                <img src="<?= htmlspecialchars($occasionImages[$name]) ?>" alt="<?= $name ?> sarees" loading="lazy">
+                <div class="occasion-card-overlay">
+                    <span class="oc-label"><?= $name ?></span>
                 </div>
-                <span class="oc-label"><?= $name ?></span>
             </a>
             <?php endforeach; ?>
         </div>
     </div>
 </section>
+
+<!-- New Arrivals Carousel -->
+<?php if (!empty($newArrivals)): ?>
+<section class="carousel-section">
+    <div class="carousel-head">
+        <div>
+            <h2 class="sec-title">New Arrivals</h2>
+        </div>
+        <div class="carousel-nav-btns">
+            <button class="carousel-nav-btn" id="carouselPrev" aria-label="Scroll left">‹</button>
+            <button class="carousel-nav-btn" id="carouselNext" aria-label="Scroll right">›</button>
+        </div>
+    </div>
+    <div class="carousel-track-wrap">
+        <div class="carousel-track" id="carouselTrack">
+            <?php foreach ($newArrivals as $na):
+                $naImg = $na['image'];
+                $naSrc = str_starts_with($naImg, 'http') ? $naImg : '/vastra/uploads/sarees/' . $naImg;
+            ?>
+            <a href="/vastra/product.php?id=<?= $na['id'] ?>" class="carousel-card">
+                <div class="carousel-card-img">
+                    <img src="<?= htmlspecialchars($naSrc) ?>" alt="<?= htmlspecialchars($na['name']) ?>" loading="lazy">
+                    <span class="carousel-new-tag">New</span>
+                </div>
+                <div class="carousel-card-body">
+                    <div class="carousel-card-name"><?= htmlspecialchars($na['name']) ?></div>
+                    <div class="carousel-card-price">₹<?= number_format($na['price_per_day']) ?> <span>/ day</span></div>
+                </div>
+            </a>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 
 <!-- Featured Sarees -->
 <section class="section" style="background:#fff; padding:60px 5%;">
@@ -706,6 +958,68 @@ function toggleWishlist(sareeId, btn) {
         }
     });
 }
+
+// ── Hero Slider ──
+(function () {
+    const slides = document.querySelectorAll('.hero-slide');
+    const dots   = document.querySelectorAll('.hero-dot');
+    const prevBtn = document.getElementById('heroPrev');
+    const nextBtn = document.getElementById('heroNext');
+    if (!slides.length) return;
+
+    let current = 0;
+    let timer = null;
+    const AUTO_MS = 5000;
+
+    function goTo(index) {
+        slides[current].classList.remove('active');
+        dots[current] && dots[current].classList.remove('active');
+        current = (index + slides.length) % slides.length;
+        slides[current].classList.add('active');
+        dots[current] && dots[current].classList.add('active');
+    }
+
+    function next() { goTo(current + 1); }
+    function prev() { goTo(current - 1); }
+
+    function startAuto() {
+        stopAuto();
+        timer = setInterval(next, AUTO_MS);
+    }
+    function stopAuto() {
+        if (timer) clearInterval(timer);
+    }
+
+    nextBtn && nextBtn.addEventListener('click', () => { next(); startAuto(); });
+    prevBtn && prevBtn.addEventListener('click', () => { prev(); startAuto(); });
+    dots.forEach((dot, i) => dot.addEventListener('click', () => { goTo(i); startAuto(); }));
+
+    const sliderEl = document.getElementById('heroSlider');
+    if (sliderEl) {
+        sliderEl.addEventListener('mouseenter', stopAuto);
+        sliderEl.addEventListener('mouseleave', startAuto);
+    }
+
+    startAuto();
+})();
+
+// ── New Arrivals Carousel ──
+(function () {
+    const track = document.getElementById('carouselTrack');
+    const prevBtn = document.getElementById('carouselPrev');
+    const nextBtn = document.getElementById('carouselNext');
+    if (!track) return;
+
+    const scrollWrap = track.parentElement;
+    const scrollAmount = 480;
+
+    nextBtn && nextBtn.addEventListener('click', () => {
+        scrollWrap.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    });
+    prevBtn && prevBtn.addEventListener('click', () => {
+        scrollWrap.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    });
+})();
 </script>
 </body>
 </html>

@@ -3,11 +3,41 @@ require_once 'config/db.php';
 require_once 'includes/auth.php';
 requireLogin();
 
-$occasion = $_GET['occasion'] ?? '';
-$fabric   = $_GET['fabric']   ?? '';
-$color    = $_GET['color']    ?? '';
-$sort     = $_GET['sort']     ?? 'newest';
-$search   = $_GET['search']   ?? '';
+function toFilterArray($val) {
+    if ($val === null) return [];
+    if (is_array($val)) return array_values(array_filter($val, fn($v) => $v !== ''));
+    return $val === '' ? [] : [$val];
+}
+
+// Removes one value from one filter group and rebuilds the query string,
+// used by the active-filter chip "x" links.
+function removeFilterUrl($occasionSel, $fabricSel, $colorSel, $search, $sort, $key, $value) {
+    $sets = ['occasion' => $occasionSel, 'fabric' => $fabricSel, 'color' => $colorSel];
+    $sets[$key] = array_values(array_diff($sets[$key], [$value]));
+    $qs = [];
+    if ($sets['occasion']) $qs['occasion'] = $sets['occasion'];
+    if ($sets['fabric'])   $qs['fabric']   = $sets['fabric'];
+    if ($sets['color'])    $qs['color']    = $sets['color'];
+    if ($search)            $qs['search']  = $search;
+    if ($sort !== 'newest') $qs['sort']    = $sort;
+    return '/vastra/browse.php' . ($qs ? '?' . http_build_query($qs) : '');
+}
+
+// occasion/fabric/color now support multiple selections (checkboxes).
+// toFilterArray() also accepts a plain string so old single-value links
+// from the navbar mega-menu (?occasion=Wedding) keep working unchanged.
+$occasionSel = toFilterArray($_GET['occasion'] ?? null);
+$fabricSel   = toFilterArray($_GET['fabric']   ?? null);
+$colorSel    = toFilterArray($_GET['color']    ?? null);
+$sort        = $_GET['sort']   ?? 'newest';
+$search      = $_GET['search'] ?? '';
+
+$sortOptions = [
+    'newest'     => 'Newest First',
+    'price_low'  => 'Price: Low → High',
+    'price_high' => 'Price: High → Low',
+    'popular'    => 'Most Popular',
+];
 
 $where  = ["available = 1"];
 $params = [];
@@ -18,9 +48,18 @@ if ($search) {
     $params[] = "%$search%";
     $params[] = "%$search%";
 }
-if ($occasion) { $where[] = "occasion = ?"; $params[] = $occasion; }
-if ($fabric)   { $where[] = "fabric = ?";   $params[] = $fabric; }
-if ($color)    { $where[] = "color = ?";    $params[] = $color; }
+if ($occasionSel) {
+    $where[] = "occasion IN (" . implode(',', array_fill(0, count($occasionSel), '?')) . ")";
+    $params  = array_merge($params, $occasionSel);
+}
+if ($fabricSel) {
+    $where[] = "fabric IN (" . implode(',', array_fill(0, count($fabricSel), '?')) . ")";
+    $params  = array_merge($params, $fabricSel);
+}
+if ($colorSel) {
+    $where[] = "color IN (" . implode(',', array_fill(0, count($colorSel), '?')) . ")";
+    $params  = array_merge($params, $colorSel);
+}
 
 $orderBy = match($sort) {
     'price_low'  => 'price_per_day ASC',
@@ -103,52 +142,18 @@ $svgPalette = [
             flex-wrap: wrap;
             position: sticky;
             top: 0;
-            z-index: 100;
+            z-index: 50;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
         }
         
-        .search-box {
+        .filter-pill-group {
+            position: relative;
+        }
+        .filter-pill {
             display: flex;
             align-items: center;
-            border: 1px solid #EAEAEA;
-            border-radius: 40px;
-            overflow: hidden;
-            background: #FFFFFF;
-            flex: 1;
-            min-width: 200px;
-            max-width: 320px;
-            transition: border-color 0.3s ease;
-        }
-        .search-box:hover {
-            border-color: #C9A84C;
-        }
-        .search-box input {
-            border: none;
-            background: none;
+            gap: 6px;
             padding: 10px 16px;
-            font-size: 13px;
-            color: #333;
-            outline: none;
-            flex: 1;
-            font-family: 'DM Sans', sans-serif;
-        }
-        .search-box input::placeholder {
-            color: #AAA;
-        }
-        .search-box button {
-            background: transparent;
-            border: none;
-            padding: 10px 16px;
-            cursor: pointer;
-            color: #666;
-            font-size: 14px;
-            transition: color 0.3s ease;
-        }
-        .search-box button:hover {
-            color: #C9A84C;
-        }
-        
-        .filter-sel {
-            padding: 10px 28px 10px 16px;
             border: 1px solid #EAEAEA;
             border-radius: 40px;
             background: #FFFFFF;
@@ -156,18 +161,134 @@ $svgPalette = [
             font-size: 12px;
             color: #333;
             cursor: pointer;
-            outline: none;
             transition: all 0.3s ease;
-            appearance: none;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 14px center;
+            white-space: nowrap;
         }
-        .filter-sel:hover {
+        .filter-pill:hover {
             border-color: #C9A84C;
         }
-        .filter-sel:focus {
+        .filter-pill.active {
+            border-color: #6B1F2A;
+            background: #FBF3F0;
+            color: #6B1F2A;
+        }
+        .filter-pill-group.open .filter-pill {
             border-color: #C9A84C;
+        }
+        .filter-pill svg {
+            transition: transform 0.2s ease;
+            flex-shrink: 0;
+        }
+        .filter-pill-group.open .filter-pill svg {
+            transform: rotate(180deg);
+        }
+
+        .filter-panel {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            background: #FFFFFF;
+            border: 1px solid #EAEAEA;
+            border-radius: 12px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+            padding: 14px;
+            min-width: 200px;
+            max-width: calc(100vw - 32px);
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 200;
+        }
+        .filter-pill-group.open .filter-panel {
+            display: flex;
+        }
+
+        .filter-check {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 7px 6px;
+            font-size: 13px;
+            color: #444;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background 0.2s ease;
+        }
+        .filter-check:hover {
+            background: #FAFAFA;
+        }
+        .filter-check input {
+            accent-color: #6B1F2A;
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+        }
+        .color-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.15);
+            flex-shrink: 0;
+        }
+
+        .filter-panel-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            padding-top: 10px;
+            border-top: 1px solid #F0F0F0;
+        }
+        .filter-panel-clear {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 4px;
+        }
+        .filter-panel-clear:hover {
+            color: #C53030;
+        }
+        .filter-panel-apply {
+            background: #6B1F2A;
+            color: #fff;
+            border: none;
+            border-radius: 30px;
+            padding: 7px 18px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .filter-panel-apply:hover {
+            background: #561824;
+        }
+        .filter-panel-sort {
+            min-width: 180px;
+        }
+
+        .active-tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 5% 0;
+        }
+        .active-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: #FBF3F0;
+            border: 1px solid #E8D5CC;
+            border-radius: 30px;
+            font-size: 12px;
+            color: #6B1F2A;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+        .active-tag:hover {
+            background: #F5E2DC;
+            border-color: #6B1F2A;
         }
         
         .filter-clear-btn {
@@ -430,11 +551,8 @@ $svgPalette = [
         @media (max-width: 768px) {
             .filter-bar-pro {
                 gap: 10px;
-            }
-            .search-box {
-                max-width: 100%;
-                order: -1;
-                width: 100%;
+                position: static;
+                box-shadow: none;
             }
             .results-count {
                 margin-left: 0;
@@ -453,9 +571,9 @@ $svgPalette = [
             .saree-grid-pro {
                 grid-template-columns: 1fr;
             }
-            .filter-sel {
+            .filter-pill {
                 font-size: 11px;
-                padding: 8px 24px 8px 12px;
+                padding: 8px 12px;
             }
         }
     </style>
@@ -467,42 +585,82 @@ $svgPalette = [
 <!-- Filter Bar -->
 <div class="filter-bar-pro">
     <form method="GET" style="display:contents;" id="filterForm">
-        <div class="search-box">
-            <input type="text" name="search"
-                   placeholder="Search sarees..."
-                   value="<?= htmlspecialchars($search) ?>">
-            <button type="submit">🔍</button>
+        <input type="hidden" name="search" value="<?= htmlspecialchars($search) ?>">
+
+        <div class="filter-pill-group" data-filter="occasion">
+            <button type="button" class="filter-pill <?= $occasionSel ? 'active' : '' ?>" onclick="toggleFilterPanel(this)">
+                Occasion<?= $occasionSel ? ' (' . count($occasionSel) . ')' : '' ?>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="filter-panel">
+                <?php foreach ($occasions as $occ): ?>
+                    <label class="filter-check">
+                        <input type="checkbox" name="occasion[]" value="<?= $occ ?>" <?= in_array($occ, $occasionSel) ? 'checked' : '' ?>>
+                        <span><?= $occ ?></span>
+                    </label>
+                <?php endforeach; ?>
+                <div class="filter-panel-actions">
+                    <button type="button" class="filter-panel-clear" onclick="clearGroup(this)">Clear</button>
+                    <button type="submit" class="filter-panel-apply">Apply</button>
+                </div>
+            </div>
         </div>
 
-        <select name="occasion" class="filter-sel" onchange="this.form.submit()">
-            <option value="">All Occasions</option>
-            <?php foreach ($occasions as $occ): ?>
-                <option value="<?= $occ ?>" <?= $occasion === $occ ? 'selected' : '' ?>><?= $occ ?></option>
-            <?php endforeach; ?>
-        </select>
+        <div class="filter-pill-group" data-filter="fabric">
+            <button type="button" class="filter-pill <?= $fabricSel ? 'active' : '' ?>" onclick="toggleFilterPanel(this)">
+                Fabric<?= $fabricSel ? ' (' . count($fabricSel) . ')' : '' ?>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="filter-panel">
+                <?php foreach ($fabrics as $fab): ?>
+                    <label class="filter-check">
+                        <input type="checkbox" name="fabric[]" value="<?= $fab ?>" <?= in_array($fab, $fabricSel) ? 'checked' : '' ?>>
+                        <span><?= $fab ?></span>
+                    </label>
+                <?php endforeach; ?>
+                <div class="filter-panel-actions">
+                    <button type="button" class="filter-panel-clear" onclick="clearGroup(this)">Clear</button>
+                    <button type="submit" class="filter-panel-apply">Apply</button>
+                </div>
+            </div>
+        </div>
 
-        <select name="fabric" class="filter-sel" onchange="this.form.submit()">
-            <option value="">All Fabrics</option>
-            <?php foreach ($fabrics as $fab): ?>
-                <option value="<?= $fab ?>" <?= $fabric === $fab ? 'selected' : '' ?>><?= $fab ?></option>
-            <?php endforeach; ?>
-        </select>
+        <div class="filter-pill-group" data-filter="color">
+            <button type="button" class="filter-pill <?= $colorSel ? 'active' : '' ?>" onclick="toggleFilterPanel(this)">
+                Color<?= $colorSel ? ' (' . count($colorSel) . ')' : '' ?>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="filter-panel">
+                <?php foreach ($colors as $col): ?>
+                    <label class="filter-check">
+                        <input type="checkbox" name="color[]" value="<?= $col ?>" <?= in_array($col, $colorSel) ? 'checked' : '' ?>>
+                        <span class="color-dot" style="background:<?= strtolower(htmlspecialchars($col)) ?>"></span>
+                        <span><?= $col ?></span>
+                    </label>
+                <?php endforeach; ?>
+                <div class="filter-panel-actions">
+                    <button type="button" class="filter-panel-clear" onclick="clearGroup(this)">Clear</button>
+                    <button type="submit" class="filter-panel-apply">Apply</button>
+                </div>
+            </div>
+        </div>
 
-        <select name="color" class="filter-sel" onchange="this.form.submit()">
-            <option value="">All Colors</option>
-            <?php foreach ($colors as $col): ?>
-                <option value="<?= $col ?>" <?= $color === $col ? 'selected' : '' ?>><?= $col ?></option>
-            <?php endforeach; ?>
-        </select>
+        <div class="filter-pill-group" data-filter="sort">
+            <button type="button" class="filter-pill" onclick="toggleFilterPanel(this)">
+                Sort: <?= $sortOptions[$sort] ?? 'Newest First' ?>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="filter-panel filter-panel-sort">
+                <?php foreach ($sortOptions as $val => $label): ?>
+                    <label class="filter-check">
+                        <input type="radio" name="sort" value="<?= $val ?>" <?= $sort === $val ? 'checked' : '' ?> onchange="this.form.submit()">
+                        <span><?= $label ?></span>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </div>
 
-        <select name="sort" class="filter-sel" onchange="this.form.submit()">
-            <option value="newest" <?= $sort==='newest' ?'selected':''?>>Newest First</option>
-            <option value="price_low" <?= $sort==='price_low' ?'selected':''?>>Price: Low → High</option>
-            <option value="price_high" <?= $sort==='price_high' ?'selected':''?>>Price: High → Low</option>
-            <option value="popular" <?= $sort==='popular' ?'selected':''?>>Most Popular</option>
-        </select>
-
-        <?php if ($occasion || $fabric || $color || $search): ?>
+        <?php if ($occasionSel || $fabricSel || $colorSel || $search): ?>
             <a href="/vastra/browse.php" class="filter-clear-btn">Clear All</a>
         <?php endif; ?>
     </form>
@@ -512,17 +670,37 @@ $svgPalette = [
     </div>
 </div>
 
+<?php
+$activeTags = [];
+foreach ($occasionSel as $v) $activeTags[] = ['label' => $v, 'url' => removeFilterUrl($occasionSel, $fabricSel, $colorSel, $search, $sort, 'occasion', $v)];
+foreach ($fabricSel as $v)   $activeTags[] = ['label' => $v, 'url' => removeFilterUrl($occasionSel, $fabricSel, $colorSel, $search, $sort, 'fabric', $v)];
+foreach ($colorSel as $v)    $activeTags[] = ['label' => $v, 'url' => removeFilterUrl($occasionSel, $fabricSel, $colorSel, $search, $sort, 'color', $v)];
+if ($search) {
+    $qsNoSearch = [];
+    if ($occasionSel)        $qsNoSearch['occasion'] = $occasionSel;
+    if ($fabricSel)          $qsNoSearch['fabric']   = $fabricSel;
+    if ($colorSel)            $qsNoSearch['color']    = $colorSel;
+    if ($sort !== 'newest')  $qsNoSearch['sort']     = $sort;
+    $activeTags[] = [
+        'label' => '"' . $search . '"',
+        'url'   => '/vastra/browse.php' . ($qsNoSearch ? '?' . http_build_query($qsNoSearch) : ''),
+    ];
+}
+?>
+<?php if ($activeTags): ?>
+<div class="active-tags-row">
+    <?php foreach ($activeTags as $tag): ?>
+        <a href="<?= htmlspecialchars($tag['url']) ?>" class="active-tag">
+            <?= htmlspecialchars($tag['label']) ?>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </a>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+
 <!-- Browse Grid -->
 <div class="browse-container">
 
-    <?php if ($occasion || $fabric || $color || $search): ?>
-        <div class="browse-heading">
-            Showing results
-            <?php if ($occasion): ?> for <span><?= htmlspecialchars($occasion) ?></span><?php endif; ?>
-            <?php if ($fabric): ?> · <span><?= htmlspecialchars($fabric) ?></span><?php endif; ?>
-            <?php if ($search): ?> matching "<span><?= htmlspecialchars($search) ?></span>"<?php endif; ?>
-        </div>
-    <?php endif; ?>
 
     <?php if (empty($sarees)): ?>
         <div class="empty-browse">
@@ -601,6 +779,45 @@ $svgPalette = [
 <div id="toast"></div>
 <script src="/vastra/js/main.js"></script>
 <script>
+function toggleFilterPanel(btn) {
+    const group = btn.closest('.filter-pill-group');
+    const panel = group.querySelector('.filter-panel');
+    const isOpen = group.classList.contains('open');
+
+    document.querySelectorAll('.filter-pill-group.open').forEach(g => {
+        g.classList.remove('open');
+        const p = g.querySelector('.filter-panel');
+        if (p) { p.style.left = ''; p.style.right = ''; }
+    });
+
+    if (!isOpen) {
+        group.classList.add('open');
+        // Open first at the default (left) position, then measure and flip
+        // to right-aligned only if it actually overflows the viewport edge.
+        // This works for any pill in any wrapped row, at any screen width.
+        requestAnimationFrame(() => {
+            const rect = panel.getBoundingClientRect();
+            if (rect.right > window.innerWidth - 8) {
+                panel.style.left = 'auto';
+                panel.style.right = '0';
+            }
+        });
+    }
+}
+function clearGroup(btn) {
+    const panel = btn.closest('.filter-panel');
+    panel.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+}
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.filter-pill-group')) {
+        document.querySelectorAll('.filter-pill-group.open').forEach(g => g.classList.remove('open'));
+    }
+});
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.filter-pill-group.open').forEach(g => g.classList.remove('open'));
+    }
+});
 function toggleWishlistCard(sareeId, btn) {
     fetch('/vastra/ajax/toggle-wishlist.php', {
         method: 'POST',
