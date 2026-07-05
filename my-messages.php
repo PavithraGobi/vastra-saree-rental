@@ -19,7 +19,7 @@ $messages = $stmt->fetchAll();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Messages — VASTRA™</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -260,7 +260,7 @@ $messages = $stmt->fetchAll();
             <div class="empty-icon">✉️</div>
             <h3>No messages yet</h3>
             <p>Have a question about your rental? We're here to help!</p>
-            <a href="/vastra/contact.php" class="btn-primary">+ Send New Message</a>
+            <a href="<?= url("contact.php") ?>" class="btn-primary">+ Send New Message</a>
         </div>
     <?php else: ?>
         
@@ -309,8 +309,8 @@ $messages = $stmt->fetchAll();
         <?php endforeach; ?>
         
         <div class="action-buttons">
-            <a href="/vastra/contact.php" class="btn-primary">+ Ask New Question</a>
-            <a href="/vastra/browse.php" class="btn-outline">Browse Sarees →</a>
+            <a href="<?= url("contact.php") ?>" class="btn-primary">+ Ask New Question</a>
+            <a href="<?= url("browse.php") ?>" class="btn-outline">Browse Sarees →</a>
         </div>
         
     <?php endif; ?>

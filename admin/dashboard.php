@@ -1,30 +1,71 @@
 <?php
 require_once '../config/db.php';
+require_once '../config/app.php';
 require_once '../includes/auth.php';
 requireAdmin();
+$admin_active = 'dashboard';
 
-// Get stats
-$totalSarees = $pdo->query("SELECT COUNT(*) FROM sarees")->fetchColumn();
-$totalUsers = $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'user'")->fetchColumn();
-$totalRentals = $pdo->query("SELECT COUNT(*) FROM rentals")->fetchColumn();
-$totalRevenue = $pdo->query("SELECT COALESCE(SUM(rental_amount), 0) FROM rentals")->fetchColumn();
+// Get stats (single query)
+$stats = $pdo->query("
+    SELECT
+        (SELECT COUNT(*) FROM sarees) AS total_sarees,
+        (SELECT COUNT(*) FROM users WHERE role = 'user') AS total_users,
+        (SELECT COUNT(*) FROM rentals) AS total_rentals,
+        (SELECT COALESCE(SUM(total_amount), 0) FROM rentals) AS total_revenue
+")->fetch();
+
+$totalSarees   = (int)$stats['total_sarees'];
+$totalUsers    = (int)$stats['total_users'];
+$totalRentals  = (int)$stats['total_rentals'];
+$totalRevenue  = (float)$stats['total_revenue'];
 
 // Current month stats
 $currentMonth = date('m');
-$currentYear = date('Y');
-$monthlyRevenue = $pdo->prepare("SELECT COALESCE(SUM(rental_amount), 0) FROM rentals WHERE MONTH(created_at) = ? AND YEAR(created_at) = ?");
-$monthlyRevenue->execute([$currentMonth, $currentYear]);
-$monthlyRevenue = $monthlyRevenue->fetchColumn();
+$currentYear  = date('Y');
+$monthlyStmt  = $pdo->prepare("
+    SELECT
+        COALESCE(SUM(total_amount), 0) AS revenue,
+        COUNT(*) AS bookings
+    FROM rentals
+    WHERE created_at >= ? AND created_at < ?
+");
+$monthStart = "{$currentYear}-{$currentMonth}-01 00:00:00";
+$monthEnd   = date('Y-m-d', strtotime("{$currentYear}-{$currentMonth}-01 +1 month")) . ' 00:00:00';
+$monthlyStmt->execute([$monthStart, $monthEnd]);
+$monthlyRow      = $monthlyStmt->fetch();
+$monthlyRevenue  = (float)$monthlyRow['revenue'];
+$monthlyBookings = (int)$monthlyRow['bookings'];
 
-$monthlyBookings = $pdo->prepare("SELECT COUNT(*) FROM rentals WHERE MONTH(created_at) = ? AND YEAR(created_at) = ?");
-$monthlyBookings->execute([$currentMonth, $currentYear]);
-$monthlyBookings = $monthlyBookings->fetchColumn();
+// Last month stats (for % change comparisons)
+$lastMonthStart = date('Y-m-d', strtotime("{$currentYear}-{$currentMonth}-01 -1 month")) . ' 00:00:00';
+$lastMonthEnd   = $monthStart;
+$monthlyStmt->execute([$lastMonthStart, $lastMonthEnd]);
+$lastMonthRow      = $monthlyStmt->fetch();
+$lastMonthRevenue  = (float)$lastMonthRow['revenue'];
+$lastMonthBookings = (int)$lastMonthRow['bookings'];
 
-// Status breakdown
-$pending = $pdo->query("SELECT COUNT(*) FROM rentals WHERE status = 'pending'")->fetchColumn();
-$approved = $pdo->query("SELECT COUNT(*) FROM rentals WHERE status = 'approved'")->fetchColumn();
-$completed = $pdo->query("SELECT COUNT(*) FROM rentals WHERE status = 'completed'")->fetchColumn();
-$cancelled = $pdo->query("SELECT COUNT(*) FROM rentals WHERE status = 'cancelled'")->fetchColumn();
+// % change helpers (null when there's no baseline to compare against)
+function pctChange($current, $previous) {
+    if ($previous <= 0) return null;
+    return (($current - $previous) / $previous) * 100;
+}
+$revenueChangePct  = pctChange($monthlyRevenue, $lastMonthRevenue);
+$bookingsChangePct = pctChange($monthlyBookings, $lastMonthBookings);
+
+// Status breakdown (single query)
+$statusRow = $pdo->query("
+    SELECT
+        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
+        SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved,
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+        SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
+    FROM rentals
+")->fetch();
+
+$pending   = (int)($statusRow['pending'] ?? 0);
+$approved  = (int)($statusRow['approved'] ?? 0);
+$completed = (int)($statusRow['completed'] ?? 0);
+$cancelled = (int)($statusRow['cancelled'] ?? 0);
 
 // Recent rentals
 $stmt = $pdo->query("
@@ -47,9 +88,9 @@ $popularSarees = $pdo->query("
     LIMIT 5
 ")->fetchAll();
 
-// Monthly data for chart (last 6 months) — single grouped query instead of 6 separate calls
+// Monthly data for chart (last 6 months)
 $rawMonthly = $pdo->query("
-    SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, COALESCE(SUM(rental_amount),0) AS revenue
+    SELECT DATE_FORMAT(created_at, '%Y-%m') AS ym, COALESCE(SUM(total_amount),0) AS revenue
     FROM rentals
     WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
     GROUP BY ym
@@ -69,77 +110,352 @@ for ($i = 5; $i >= 0; $i--) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - VASTRA Admin</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <title>Dashboard — VASTRA™ Admin</title>
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/vastra/css/style.css">
+    <link rel="stylesheet" href="<?= url("css/style.css") ?>">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        /* ── WARM ADMIN THEME ── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #F5F0EA;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .admin-wrap {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            min-height: calc(100vh - 70px);
+            background: #F5F0EA;
+            gap: 0;
+        }
+
+        /* ─── SIDEBAR ─── */
+        .admin-sidebar {
+            background: #2C1810;
+            padding: 0;
+            border-right: none;
+            min-height: calc(100vh - 70px);
+            position: sticky;
+            top: 70px;
+            height: calc(100vh - 70px);
+            overflow-y: auto;
+        }
+        .admin-sidebar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .admin-sidebar::-webkit-scrollbar-thumb {
+            background: #C9A84C;
+            border-radius: 4px;
+        }
+
+        .admin-sidebar .sidebar-brand {
+            padding: 24px 24px 20px;
+            font-family: 'Playfair Display', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: #C9A84C;
+            letter-spacing: 2px;
+            border-bottom: 1px solid rgba(201,168,76,0.15);
+            margin-bottom: 8px;
+            background: rgba(201,168,76,0.05);
+        }
+        .admin-sidebar .sidebar-brand span {
+            color: #8A6A5A;
+            font-size: 10px;
+            letter-spacing: 3px;
+            display: block;
+            font-weight: 400;
+            font-family: 'DM Sans', sans-serif;
+            margin-top: 4px;
+        }
+
+        .admin-sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: #B8A090;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 400;
+            transition: all 0.2s ease;
+            border-left: 3px solid transparent;
+            position: relative;
+        }
+        .admin-sidebar a:hover {
+            color: #F5F0EA;
+            background: rgba(201,168,76,0.08);
+        }
+        .admin-sidebar a.active {
+            color: #F5F0EA;
+            border-left-color: #C9A84C;
+            background: rgba(201,168,76,0.12);
+            font-weight: 500;
+        }
+        .admin-sidebar a.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #C9A84C;
+        }
+        .admin-sidebar a svg {
+            flex-shrink: 0;
+            opacity: 0.6;
+        }
+        .admin-sidebar a:hover svg,
+        .admin-sidebar a.active svg {
+            opacity: 1;
+        }
+        .admin-sidebar .sidebar-divider {
+            height: 1px;
+            background: rgba(201,168,76,0.08);
+            margin: 8px 24px;
+        }
+        .admin-sidebar .sidebar-footer {
+            padding: 16px 24px;
+            font-size: 11px;
+            color: #6A5A4A;
+            border-top: 1px solid rgba(201,168,76,0.08);
+            margin-top: 8px;
+        }
+
+        /* ─── MAIN CONTENT ─── */
+        .admin-content {
+            padding: 28px 32px;
+            background: #F5F0EA;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #E8DDD2;
+        }
+        .admin-header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 26px;
+            font-weight: 600;
+            color: #2C1810;
+        }
+        .admin-header h1 small {
+            font-size: 14px;
+            font-weight: 400;
+            color: #8A7A6A;
+            font-family: 'DM Sans', sans-serif;
+        }
+        .admin-header .date {
+            font-size: 13px;
+            color: #8A7A6A;
+            background: #FDFBF9;
+            padding: 6px 16px;
+            border-radius: 30px;
+            border: 1px solid #E8DDD2;
+        }
+
+        /* ─── STATS GRID ─── */
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
-            margin-bottom: 30px;
+            gap: 16px;
+            margin-bottom: 28px;
         }
         .stat-card {
-            background: white;
-            border: 1px solid #E8DCCC;
+            background: #FDFBF9;
+            border: 1px solid #E8DDD2;
             border-radius: 12px;
-            padding: 20px;
-            text-align: center;
+            padding: 18px 22px;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            display: block;
+            text-decoration: none;
+            cursor: pointer;
         }
-        .stat-number {
-            font-size: 32px;
-            font-weight: bold;
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #6B1F2A, #C9A84C);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .stat-card:hover::after {
+            opacity: 1;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(44,24,16,0.06);
+            border-color: #C9A84C;
+        }
+        .stat-card .number {
+            font-family: 'Playfair Display', serif;
+            font-size: 30px;
+            font-weight: 700;
             color: #6B1F2A;
         }
-        .stat-label {
-            font-size: 14px;
-            color: #7A5C4A;
-            margin-top: 5px;
+        .stat-card .number .currency {
+            font-size: 18px;
+            color: #C9A84C;
         }
+        .stat-card .label {
+            font-size: 12px;
+            color: #8A7A6A;
+            margin-top: 2px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+        .stat-card .icon-bg {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            font-size: 36px;
+            opacity: 0.06;
+            color: #6B1F2A;
+        }
+        .stat-card .delta {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 6px;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+        .stat-card .delta.up {
+            color: #166534;
+            background: #E8F5E9;
+        }
+        .stat-card .delta.down {
+            color: #DC2626;
+            background: #FDE8E8;
+        }
+        .stat-card .delta .sub {
+            color: #B8A8A0;
+            font-weight: 400;
+            margin-left: 2px;
+        }
+
+        /* ─── ANALYTICS ROW ─── */
         .analytics-row {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-            margin-bottom: 30px;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
         }
         .analytics-card {
-            background: white;
-            border: 1px solid #E8DCCC;
+            background: #FDFBF9;
+            border: 1px solid #E8DDD2;
             border-radius: 12px;
-            padding: 20px;
+            padding: 18px 22px;
+            transition: all 0.2s ease;
         }
-        .analytics-title {
-            font-size: 16px;
+        .analytics-card:hover {
+            box-shadow: 0 4px 16px rgba(44,24,16,0.04);
+        }
+        .analytics-card .title {
+            font-size: 13px;
             font-weight: 600;
-            color: #4A3728;
-            margin-bottom: 15px;
+            color: #2C1810;
+            margin-bottom: 14px;
             padding-bottom: 10px;
-            border-bottom: 2px solid #E8DCCC;
+            border-bottom: 2px solid #C9A84C;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
+        .analytics-card .title .title-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .analytics-card .title .icon-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(201,168,76,0.12);
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .analytics-card .title a {
+            font-size: 12px;
+            color: #6B1F2A;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+        .analytics-card .title a:hover {
+            color: #C9A84C;
+        }
+
+        /* ─── MONTHLY STATS ─── */
+        .monthly-stats {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+        .monthly-stats .value {
+            font-family: 'Playfair Display', serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: #6B1F2A;
+        }
+        .monthly-stats .label {
+            font-size: 12px;
+            color: #8A7A6A;
+            margin-top: 2px;
+        }
+
+        /* ─── STATUS GRID ─── */
         .status-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 10px;
-            text-align: center;
         }
         .status-item {
-            padding: 12px;
+            text-align: center;
+            padding: 12px 8px;
             border-radius: 8px;
+            font-size: 13px;
+            transition: all 0.2s ease;
         }
-        .status-pending { background: #FFF3E0; color: #E67E22; }
-        .status-approved { background: #E8F5E9; color: #2E7D32; }
-        .status-completed { background: #E3F2FD; color: #1565C0; }
-        .status-cancelled { background: #FFEBEE; color: #C62828; }
-        .status-number {
+        .status-item:hover {
+            transform: scale(1.02);
+        }
+        .status-item .number {
             font-size: 24px;
-            font-weight: bold;
+            font-weight: 700;
         }
-        .status-label {
+        .status-item .label {
             font-size: 11px;
-            margin-top: 5px;
+            font-weight: 500;
+            margin-top: 2px;
+            opacity: 0.8;
         }
+        .status-pending { background: #FFF8E7; color: #B45309; }
+        .status-approved { background: #E8F5E9; color: #166534; }
+        .status-completed { background: #E3F0FF; color: #1D4ED8; }
+        .status-cancelled { background: #FDE8E8; color: #DC2626; }
+
+        /* ─── POPULAR LIST ─── */
         .popular-list {
             list-style: none;
             padding: 0;
@@ -148,46 +464,233 @@ for ($i = 5; $i >= 0; $i--) {
         .popular-list li {
             display: flex;
             justify-content: space-between;
-            padding: 10px 0;
-            border-bottom: 1px solid #E8DCCC;
+            padding: 8px 0;
+            border-bottom: 1px solid #F0ECE6;
+            font-size: 13px;
         }
         .popular-list li:last-child {
             border-bottom: none;
         }
-        .popular-name {
-            font-weight: 500;
-            color: #4A3728;
+        .popular-list .name {
+            color: #4A3A2A;
         }
-        .popular-count {
+        .popular-list .count {
             color: #6B1F2A;
-            font-weight: bold;
-        }
-        .monthly-value {
-            font-size: 28px;
-            font-weight: bold;
-            color: #6B1F2A;
-        }
-        .monthly-label {
+            font-weight: 600;
+            background: #F5F0EA;
+            padding: 0 12px;
+            border-radius: 20px;
             font-size: 12px;
-            color: #7A5C4A;
         }
-        .status-pending-text { color: #E67E22; font-weight: 600; }
-        .status-approved-text { color: #2E7D32; font-weight: 600; }
-        .status-completed-text { color: #1565C0; font-weight: 600; }
-        .status-cancelled-text { color: #C62828; font-weight: 600; }
+
+        /* ─── CHART ─── */
         .chart-container {
-            margin-top: 15px;
+            margin-top: 4px;
+            height: 160px;
         }
-        canvas {
-            max-height: 250px;
+        .chart-container canvas {
+            width: 100% !important;
+            height: 100% !important;
         }
-        .view-all-link {
+
+        /* ─── RECENT ORDERS TABLE ─── */
+        .table-card {
+            background: #FDFBF9;
+            border: 1px solid #E8DDD2;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .table-card .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 22px;
+            border-bottom: 1px solid #E8DDD2;
+            background: #FAF6F0;
+        }
+        .table-card .table-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #2C1810;
+        }
+        .table-card .table-header a {
             font-size: 12px;
             color: #6B1F2A;
             text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
         }
-        .view-all-link:hover {
-            text-decoration: underline;
+        .table-card .table-header a:hover {
+            color: #C9A84C;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .admin-table th {
+            text-align: left;
+            padding: 12px 18px;
+            background: #FAF6F0;
+            font-weight: 600;
+            color: #5A4A3A;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .admin-table td {
+            padding: 12px 18px;
+            border-bottom: 1px solid #F0ECE6;
+            color: #2C1810;
+        }
+        .admin-table tr:last-child td {
+            border-bottom: none;
+        }
+        .admin-table tr:hover td {
+            background: #FAF6F0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 3px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .status-badge.pending { background: #FFF8E7; color: #B45309; }
+        .status-badge.approved { background: #E8F5E9; color: #166534; }
+        .status-badge.completed { background: #E3F0FF; color: #1D4ED8; }
+        .status-badge.cancelled { background: #FDE8E8; color: #DC2626; }
+
+        /* ─── EMPTY STATE ─── */
+        .empty-state {
+            text-align: center;
+            padding: 32px 20px;
+            color: #8A7A6A;
+        }
+        .empty-state .icon {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 1024px) {
+            .admin-wrap {
+                grid-template-columns: 1fr;
+            }
+            .admin-sidebar {
+                display: flex;
+                overflow-x: auto;
+                padding: 8px 16px;
+                gap: 2px;
+                border-right: none;
+                border-bottom: 1px solid rgba(201,168,76,0.15);
+                background: #2C1810;
+                min-height: auto;
+                height: auto;
+                position: static;
+                top: 0;
+            }
+            .admin-sidebar .sidebar-brand {
+                display: none;
+            }
+            .admin-sidebar a {
+                white-space: nowrap;
+                border-left: none;
+                border-bottom: 3px solid transparent;
+                padding: 10px 16px;
+                font-size: 12px;
+            }
+            .admin-sidebar a.active {
+                border-bottom-color: #C9A84C;
+                border-left: none;
+            }
+            .admin-sidebar a.active::before {
+                display: none;
+            }
+            .admin-sidebar .sidebar-divider,
+            .admin-sidebar .sidebar-footer {
+                display: none;
+            }
+            .admin-content {
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+            .analytics-row {
+                grid-template-columns: 1fr;
+            }
+            .status-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .admin-content {
+                padding: 16px;
+            }
+            .admin-header h1 {
+                font-size: 20px;
+            }
+            .stat-card .number {
+                font-size: 24px;
+            }
+            .admin-table {
+                font-size: 12px;
+            }
+            .admin-table th,
+            .admin-table td {
+                padding: 10px 14px;
+            }
+            .table-card .table-header {
+                padding: 12px 16px;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .stat-card {
+                padding: 14px 16px;
+            }
+            .stat-card .number {
+                font-size: 20px;
+            }
+            .monthly-stats .value {
+                font-size: 22px;
+            }
+            .admin-content {
+                padding: 12px;
+            }
+            .admin-header h1 {
+                font-size: 18px;
+            }
+            .admin-table {
+                font-size: 11px;
+            }
+            .admin-table th,
+            .admin-table td {
+                padding: 8px 10px;
+            }
+            .status-item .number {
+                font-size: 18px;
+            }
+            .status-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+            }
+            .status-item {
+                padding: 8px 4px;
+            }
         }
     </style>
 </head>
@@ -195,76 +698,92 @@ for ($i = 5; $i >= 0; $i--) {
 
 <?php include '../includes/navbar.php'; ?>
 
-<div class="admin-layout">
-    <aside class="admin-sidebar">
-        <a href="/vastra/admin/dashboard.php" class="active">📊 Dashboard</a>
-      <a href="/vastra/admin/contact-messages.php">✉️ Messages</a>
-        <a href="/vastra/admin/manage-products.php">🥻 Sarees</a>
-        <a href="/vastra/admin/add-product.php">➕ Add Saree</a>
-        <a href="/vastra/admin/orders.php">📦 Orders</a>
-        <a href="/vastra/admin/users.php">👥 Users</a>
-        <a href="/vastra/admin/calendar-view.php">📅 Calendar</a>
-        <a href="/vastra/admin/return-management.php">🔄 Returns</a>
-        <a href="/vastra/admin/rental-reports.php">📋 Reports</a>
-        <a href="/vastra/admin/coupons.php">🎟️ Coupons</a>
-        <a href="/vastra/admin/analytics.php">📈 Analytics</a>
-        <a href="/vastra/index.php">🏠 View Site</a>
-    </aside>
+<div class="admin-wrap">
 
+    <!-- ─── SIDEBAR ─── -->
+    <?php include_once __DIR__ . '/../includes/admin_sidebar.php'; ?>
+
+    <!-- ─── MAIN CONTENT ─── -->
     <main class="admin-content">
-        <h1 class="admin-title">Dashboard</h1>
 
-        <!-- Main Stats -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-number"><?= $totalSarees ?></div>
-                <div class="stat-label">Total Sarees</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number"><?= $totalUsers ?></div>
-                <div class="stat-label">Registered Users</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number"><?= $totalRentals ?></div>
-                <div class="stat-label">Total Bookings</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-number">₹<?= number_format($totalRevenue) ?></div>
-                <div class="stat-label">Total Revenue</div>
-            </div>
+        <!-- ─── HEADER ─── -->
+        <div class="admin-header">
+            <h1>Dashboard <small>· Welcome back</small></h1>
+            <span class="date"><?= date('l, d M Y') ?></span>
         </div>
 
-        <!-- Analytics Row 1 -->
+        <!-- ─── STATS ─── -->
+        <div class="stats-grid">
+            <a href="<?= url("admin/orders.php") ?>" class="stat-card">
+                <div class="number"><span class="currency">₹</span><?= number_format($totalRevenue) ?></div>
+                <div class="label">Total Revenue</div>
+                <?php if ($revenueChangePct !== null): ?>
+                    <span class="delta <?= $revenueChangePct >= 0 ? 'up' : 'down' ?>">
+                        <?= $revenueChangePct >= 0 ? '▲' : '▼' ?> <?= number_format(abs($revenueChangePct), 1) ?>%
+                        <span class="sub">vs last month</span>
+                    </span>
+                <?php endif; ?>
+                <div class="icon-bg">💰</div>
+            </a>
+            <a href="<?= url("admin/orders.php") ?>" class="stat-card">
+                <div class="number"><?= $totalRentals ?></div>
+                <div class="label">Total Orders</div>
+                <?php if ($bookingsChangePct !== null): ?>
+                    <span class="delta <?= $bookingsChangePct >= 0 ? 'up' : 'down' ?>">
+                        <?= $bookingsChangePct >= 0 ? '▲' : '▼' ?> <?= number_format(abs($bookingsChangePct), 1) ?>%
+                        <span class="sub">vs last month</span>
+                    </span>
+                <?php endif; ?>
+                <div class="icon-bg">📦</div>
+            </a>
+            <a href="<?= url("admin/manage-products.php") ?>" class="stat-card">
+                <div class="number"><?= $totalSarees ?></div>
+                <div class="label">Products</div>
+                <div class="icon-bg">👗</div>
+            </a>
+            <a href="<?= url("admin/users.php") ?>" class="stat-card">
+                <div class="number"><?= $totalUsers ?></div>
+                <div class="label">Users</div>
+                <div class="icon-bg">👤</div>
+            </a>
+        </div>
+
+        <!-- ─── ANALYTICS ROW 1 ─── -->
         <div class="analytics-row">
-            <!-- This Month Stats -->
+
+            <!-- This Month -->
             <div class="analytics-card">
-                <div class="analytics-title">📅 This Month</div>
-                <div style="display: flex; justify-content: space-around; text-align: center;">
+                <div class="title">
+                    <span class="title-left"><span class="icon-badge">📅</span> This Month</span>
+                </div>
+                <div class="monthly-stats">
                     <div>
-                        <div class="monthly-value">₹<?= number_format($monthlyRevenue) ?></div>
-                        <div class="monthly-label">Revenue</div>
+                        <div class="value"><span style="font-size:16px;color:#C9A84C;">₹</span><?= number_format($monthlyRevenue) ?></div>
+                        <div class="label">Revenue</div>
                     </div>
                     <div>
-                        <div class="monthly-value"><?= $monthlyBookings ?></div>
-                        <div class="monthly-label">Bookings</div>
+                        <div class="value"><?= $monthlyBookings ?></div>
+                        <div class="label">Bookings</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Popular Sarees -->
+            <!-- Popular Products -->
             <div class="analytics-card">
-                <div class="analytics-title" style="display: flex; justify-content: space-between;">
-                    <span>⭐ Most Popular Sarees</span>
-                    <a href="/vastra/admin/analytics.php" class="view-all-link">View All →</a>
+                <div class="title">
+                    <span class="title-left"><span class="icon-badge">⭐</span> Most Popular</span>
                 </div>
                 <?php if (empty($popularSarees)): ?>
-                    <p style="color: #999; text-align: center; padding: 20px;">No data yet</p>
+                    <div class="empty-state">
+                        <span class="icon">📊</span>
+                        <p>No data yet</p>
+                    </div>
                 <?php else: ?>
                     <ul class="popular-list">
                         <?php foreach ($popularSarees as $s): ?>
                             <li>
-                                <span class="popular-name"><?= htmlspecialchars($s['name']) ?></span>
-                                <span class="popular-count"><?= $s['count'] ?> bookings</span>
+                                <span class="name"><?= htmlspecialchars($s['name']) ?></span>
+                                <span class="count"><?= $s['count'] ?></span>
                             </li>
                         <?php endforeach; ?>
                     </ul>
@@ -272,36 +791,38 @@ for ($i = 5; $i >= 0; $i--) {
             </div>
         </div>
 
-        <!-- Analytics Row 2 - Booking Status & Revenue Chart -->
+        <!-- ─── ANALYTICS ROW 2 ─── -->
         <div class="analytics-row">
+
             <!-- Booking Status -->
             <div class="analytics-card">
-                <div class="analytics-title">📊 Booking Status</div>
+                <div class="title">
+                    <span class="title-left"><span class="icon-badge">📊</span> Order Status</span>
+                </div>
                 <div class="status-grid">
                     <div class="status-item status-pending">
-                        <div class="status-number"><?= $pending ?></div>
-                        <div class="status-label">Pending</div>
+                        <div class="number"><?= $pending ?></div>
+                        <div class="label">Pending</div>
                     </div>
                     <div class="status-item status-approved">
-                        <div class="status-number"><?= $approved ?></div>
-                        <div class="status-label">Approved</div>
+                        <div class="number"><?= $approved ?></div>
+                        <div class="label">Approved</div>
                     </div>
                     <div class="status-item status-completed">
-                        <div class="status-number"><?= $completed ?></div>
-                        <div class="status-label">Completed</div>
+                        <div class="number"><?= $completed ?></div>
+                        <div class="label">Completed</div>
                     </div>
                     <div class="status-item status-cancelled">
-                        <div class="status-number"><?= $cancelled ?></div>
-                        <div class="status-label">Cancelled</div>
+                        <div class="number"><?= $cancelled ?></div>
+                        <div class="label">Cancelled</div>
                     </div>
                 </div>
             </div>
 
             <!-- Revenue Chart -->
             <div class="analytics-card">
-                <div class="analytics-title" style="display: flex; justify-content: space-between;">
-                    <span>📈 Last 6 Months Revenue</span>
-                    <a href="/vastra/admin/analytics.php" class="view-all-link">View Details →</a>
+                <div class="title">
+                    <span class="title-left"><span class="icon-badge">📈</span> Revenue Trend</span>
                 </div>
                 <div class="chart-container">
                     <canvas id="revenueChart"></canvas>
@@ -309,24 +830,25 @@ for ($i = 5; $i >= 0; $i--) {
             </div>
         </div>
 
-        <!-- Recent Rentals -->
-        <div class="admin-card">
-            <div class="admin-card-header">
-                <h2>Recent Bookings</h2>
-                <a href="/vastra/admin/orders.php">View All →</a>
+        <!-- ─── RECENT ORDERS ─── -->
+        <div class="table-card">
+            <div class="table-header">
+                <h3>Recent Orders</h3>
+                <a href="<?= url("admin/orders.php") ?>">View All →</a>
             </div>
 
             <?php if (empty($recentRentals)): ?>
-                <p style="padding: 40px; text-align: center; color: #999;">No bookings yet.</p>
+                <div class="empty-state" style="padding:32px;">
+                    <span class="icon">📦</span>
+                    <p>No orders yet</p>
+                </div>
             <?php else: ?>
-                <div class="admin-table-wrap">
+                <div style="overflow-x:auto;">
                     <table class="admin-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
+                                <th>Order ID</th>
                                 <th>Customer</th>
-                                <th>Saree</th>
-                                <th>Dates</th>
                                 <th>Amount</th>
                                 <th>Status</th>
                             </tr>
@@ -334,12 +856,14 @@ for ($i = 5; $i >= 0; $i--) {
                         <tbody>
                             <?php foreach ($recentRentals as $r): ?>
                                 <tr>
-                                    <td>#<?= $r['id'] ?></td>
+                                    <td><strong style="color:#6B1F2A;">#VST<?= str_pad($r['id'], 5, '0', STR_PAD_LEFT) ?></strong></td>
                                     <td><?= htmlspecialchars($r['user_name']) ?></td>
-                                    <td><?= htmlspecialchars($r['saree_name']) ?></td>
-                                    <td><?= date('d M', strtotime($r['rental_from'])) ?> → <?= date('d M Y', strtotime($r['rental_to'])) ?></td>
-                                    <td>₹<?= number_format($r['total_amount']) ?></td>
-                                    <td class="status-<?= $r['status'] ?>-text"><?= ucfirst($r['status']) ?></td>
+                                    <td><strong>₹<?= number_format($r['total_amount']) ?></strong></td>
+                                    <td>
+                                        <span class="status-badge <?= $r['status'] ?>">
+                                            <?= ucfirst($r['status']) ?>
+                                        </span>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -347,11 +871,12 @@ for ($i = 5; $i >= 0; $i--) {
                 </div>
             <?php endif; ?>
         </div>
+
     </main>
 </div>
 
 <script>
-// Revenue Chart
+// ─── REVENUE CHART ───
 const ctx = document.getElementById('revenueChart').getContext('2d');
 new Chart(ctx, {
     type: 'line',
@@ -360,25 +885,30 @@ new Chart(ctx, {
         datasets: [{
             label: 'Revenue (₹)',
             data: <?= json_encode(array_column($monthlyData, 'revenue')) ?>,
-            backgroundColor: 'rgba(107,31,42,0.1)',
+            backgroundColor: 'rgba(107,31,42,0.08)',
             borderColor: '#6B1F2A',
-            borderWidth: 2,
+            borderWidth: 2.5,
             pointBackgroundColor: '#C9A84C',
             pointBorderColor: '#6B1F2A',
+            pointBorderWidth: 2,
             pointRadius: 4,
-            pointHoverRadius: 6,
+            pointHoverRadius: 7,
             tension: 0.3,
             fill: true
         }]
     },
     options: {
         responsive: true,
-        maintainAspectRatio: true,
+        maintainAspectRatio: false,
         plugins: {
-            legend: {
-                position: 'top',
-            },
+            legend: { display: false },
             tooltip: {
+                backgroundColor: '#2C1810',
+                titleColor: '#F5F0EA',
+                bodyColor: '#C9A84C',
+                borderColor: '#C9A84C',
+                borderWidth: 1,
+                padding: 10,
                 callbacks: {
                     label: function(context) {
                         return '₹' + context.raw.toLocaleString('en-IN');
@@ -388,10 +918,23 @@ new Chart(ctx, {
         },
         scales: {
             y: {
+                beginAtZero: true,
                 ticks: {
                     callback: function(value) {
                         return '₹' + value.toLocaleString('en-IN');
-                    }
+                    },
+                    color: '#8A7A6A'
+                },
+                grid: {
+                    color: 'rgba(44,24,16,0.06)'
+                }
+            },
+            x: {
+                ticks: {
+                    color: '#8A7A6A'
+                },
+                grid: {
+                    display: false
                 }
             }
         }

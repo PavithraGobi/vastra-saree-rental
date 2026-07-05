@@ -3,14 +3,21 @@ require_once '../config/db.php';
 require_once '../includes/auth.php';
 requireAdmin();
 
-// Get all bookings for calendar
-$stmt = $pdo->query("
+$month = max(1, min(12, (int)($_GET['month'] ?? date('n'))));
+$year  = max(2020, (int)($_GET['year'] ?? date('Y')));
+
+$rangeStart = sprintf('%04d-%02d-01', $year, $month);
+$rangeEnd   = date('Y-m-d', strtotime($rangeStart . ' +1 month'));
+
+$stmt = $pdo->prepare("
     SELECT r.*, s.name as saree_name, u.name as user_name
     FROM rentals r
     JOIN sarees s ON r.saree_id = s.id
     JOIN users u ON r.user_id = u.id
+    WHERE r.rental_from < ? AND r.rental_to >= ?
     ORDER BY r.rental_from DESC
 ");
+$stmt->execute([$rangeEnd, $rangeStart]);
 $bookings = $stmt->fetchAll();
 
 // Group bookings by date
@@ -29,9 +36,9 @@ foreach ($bookings as $b) {
 <head>
     <meta charset="UTF-8">
     <title>Calendar View - VASTRA Admin</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/vastra/css/style.css">
+    <link rel="stylesheet" href="<?= url("css/style.css") ?>">
     <style>
         .calendar-grid {
             display: grid;
@@ -84,18 +91,18 @@ foreach ($bookings as $b) {
 
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <a href="/vastra/admin/dashboard.php">📊 Dashboard</a>
-        <a href="/vastra/admin/contact-messages.php">✉️ Messages</a>
-        <a href="/vastra/admin/manage-products.php">🥻 Sarees</a>
-        <a href="/vastra/admin/add-product.php">➕ Add Saree</a>
-        <a href="/vastra/admin/orders.php">📦 Orders</a>
-        <a href="/vastra/admin/users.php">👥 Users</a>
-            <a href="/vastra/admin/calendar-view.php">📅 Calendar</a>
-        <a href="/vastra/admin/return-management.php">🔄 Returns</a>
-        <a href="/vastra/admin/rental-reports.php">📋 Reports</a>
-        <a href="/vastra/admin/coupons.php">🎟️ Coupons</a>
-        <a href="/vastra/admin/calendar-view.php" class="active">📅 Calendar</a>
-        <a href="/vastra/index.php">🏠 View Site</a>
+        <a href="<?= url("admin/dashboard.php") ?>">📊 Dashboard</a>
+        <a href="<?= url("admin/contact-messages.php") ?>">✉️ Messages</a>
+        <a href="<?= url("admin/manage-products.php") ?>">🥻 Sarees</a>
+        <a href="<?= url("admin/add-product.php") ?>">➕ Add Saree</a>
+        <a href="<?= url("admin/orders.php") ?>">📦 Orders</a>
+        <a href="<?= url("admin/users.php") ?>">👥 Users</a>
+            <a href="<?= url("admin/calendar-view.php") ?>">📅 Calendar</a>
+        <a href="<?= url("admin/return-management.php") ?>">🔄 Returns</a>
+        <a href="<?= url("admin/rental-reports.php") ?>">📋 Reports</a>
+        <a href="<?= url("admin/coupons.php") ?>">🎟️ Coupons</a>
+        <a href="<?= url("admin/calendar-view.php") ?>" class="active">📅 Calendar</a>
+        <a href="<?= url("index.php") ?>">🏠 View Site</a>
     </aside>
 
     <main class="admin-content">
@@ -111,10 +118,9 @@ foreach ($bookings as $b) {
 </div>
 
 <script>
-const bookings = <?= json_encode($bookingsByDate) ?>;
-const today = new Date();
-const currentMonth = today.getMonth();
-const currentYear = today.getFullYear();
+const bookings = <?= json_encode($bookingsByDate, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>;
+const currentMonth = <?= (int)$month - 1 ?>;
+const currentYear = <?= (int)$year ?>;
 
 function getDaysInMonth(year, month) {
     return new Date(year, month + 1, 0).getDate();
@@ -124,34 +130,42 @@ function renderCalendar() {
     const firstDay = new Date(currentYear, currentMonth, 1).getDay();
     const daysInMonth = getDaysInMonth(currentYear, currentMonth);
     const calendarGrid = document.getElementById('calendarGrid');
-    calendarGrid.innerHTML = '';
-    
-    // Empty cells for days before month starts
+    calendarGrid.replaceChildren();
+
     for (let i = 0; i < firstDay; i++) {
         const emptyCell = document.createElement('div');
         emptyCell.className = 'calendar-day empty-day';
-        emptyCell.innerHTML = '';
         calendarGrid.appendChild(emptyCell);
     }
-    
-    // Fill days of month
+
     for (let day = 1; day <= daysInMonth; day++) {
         const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dayCell = document.createElement('div');
         dayCell.className = 'calendar-day';
-        
-        let eventsHtml = `<div class="calendar-day-header">${day}</div>`;
-        
+
+        const header = document.createElement('div');
+        header.className = 'calendar-day-header';
+        header.textContent = String(day);
+        dayCell.appendChild(header);
+
         if (bookings[dateStr]) {
             bookings[dateStr].forEach(booking => {
-                eventsHtml += `<div class="calendar-event" title="Customer: ${booking.user_name}">
-                    ${booking.saree_name}<br>
-                    <small>${booking.user_name}</small>
-                </div>`;
+                const ev = document.createElement('div');
+                ev.className = 'calendar-event';
+                ev.title = 'Customer: ' + booking.user_name;
+
+                const sareeLine = document.createElement('div');
+                sareeLine.textContent = booking.saree_name;
+                ev.appendChild(sareeLine);
+
+                const userLine = document.createElement('small');
+                userLine.textContent = booking.user_name;
+                ev.appendChild(userLine);
+
+                dayCell.appendChild(ev);
             });
         }
-        
-        dayCell.innerHTML = eventsHtml;
+
         calendarGrid.appendChild(dayCell);
     }
 }

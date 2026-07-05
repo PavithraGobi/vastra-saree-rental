@@ -1,6 +1,12 @@
 <?php
-session_start();
+require_once 'includes/auth.php';
+
+$_SESSION = [];
+if (ini_get('session.use_cookies')) {
+    $p = session_get_cookie_params();
+    setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+}
+session_regenerate_id(true);
 session_destroy();
-header('Location: /vastra/login.php');
+header('Location: ' . url('login.php'));
 exit;
-?>

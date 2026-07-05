@@ -1,15 +1,15 @@
-<?php 
-if (session_status() === PHP_SESSION_NONE) session_start();
+<?php
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/csrf.php';
 
 function isUserLoggedIn() {
-    return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
+    return isLoggedIn();
 }
 
 function isUserAdmin() {
-    return isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
+    return isAdmin();
 }
 
-// Active nav-link detection — checks path + relevant query param
 function isNavActive(string $path, ?string $param = null, ?string $value = null): bool {
     $currentPath = strtok($_SERVER['REQUEST_URI'], '?');
     if (!str_ends_with($currentPath, $path)) return false;
@@ -19,1035 +19,1230 @@ function isNavActive(string $path, ?string $param = null, ?string $value = null)
 
 $cartCount = 0;
 $wishCount = 0;
-$unreadCount = 0;
 
 if (isUserLoggedIn() && isset($pdo)) {
     try {
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM cart WHERE user_id = ?");
-        $stmt->execute([$_SESSION['user_id']]);
-        $cartCount = $stmt->fetchColumn();
-    } catch(Exception $e) { $cartCount = 0; }
-    
-    try {
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM wishlist WHERE user_id = ?");
-        $stmt->execute([$_SESSION['user_id']]);
-        $wishCount = $stmt->fetchColumn();
-    } catch(Exception $e) { $wishCount = 0; }
-    
-    try {
-        $stmt = $pdo->prepare("SELECT COUNT(*) FROM contact_messages WHERE user_id = ? AND is_read = 0");
-        $stmt->execute([$_SESSION['user_id']]);
-        $unreadCount = $stmt->fetchColumn();
-    } catch(Exception $e) { $unreadCount = 0; }
+        $uid  = (int)$_SESSION['user_id'];
+        $stmt = $pdo->prepare("
+            SELECT
+                (SELECT SUM(quantity) FROM cart WHERE user_id = ?) AS cart_count,
+                (SELECT COUNT(*) FROM wishlist WHERE user_id = ?) AS wish_count
+        ");
+        $stmt->execute([$uid, $uid]);
+        $counts = $stmt->fetch();
+        $cartCount = (int)($counts['cart_count'] ?? 0);
+        $wishCount = (int)($counts['wish_count'] ?? 0);
+    } catch (Exception $e) {
+        $cartCount = $wishCount = 0;
+    }
 }
+csrfScriptVar();
 ?>
 
 <style>
-/* ============================================ */
-/* PREMIUM NAVBAR - BROWN/MAROON THEME */
-/* ============================================ */
+/* ═══════════════════════════════════════════════════
+   VASTRA — FLOATING PREMIUM NAVBAR
+   Floating glass bar · editorial · cinematic
+   ═══════════════════════════════════════════════════ */
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-/* Top Bar - Maroon Premium */
-.top-bar {
-    background: #6B1F2A;
-    padding: 8px 5%;
-    display: flex;
-    justify-content: space-between;
-    font-size: 11px;
-    letter-spacing: 1px;
-    flex-wrap: wrap;
-    border-bottom: 1px solid #8B2F3F;
-}
-.top-bar a, .top-bar select {
-    color: rgba(255,255,255,0.7);
-    text-decoration: none;
-    background: none;
-    border: none;
-    margin: 0 12px;
-    cursor: pointer;
-    font-weight: 300;
-    transition: color 0.3s ease;
-}
-.top-bar a:hover {
-    color: #C9A84C;
-}
-.top-bar select option {
-    color: #333;
-    background: #fff;
-}
-
-/* Main Header - White */
-.main-header {
-    background: #FFFFFF;
-    padding: 16px 5%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    border-bottom: 1px solid #EAEAEA;
-}
-
-/* Logo */
-.logo {
-    text-decoration: none;
-}
-.logo h1 {
-    font-family: 'Playfair Display', serif;
-    font-size: 26px;
-    font-weight: 600;
-    color: #6B1F2A;
-    margin: 0;
-    letter-spacing: 1px;
-}
-.logo h1 sup {
+/* ── ANNOUNCEMENT BAR ── */
+.vastra-announce {
+    background: #1A1A1A;
+    color: rgba(201,168,76,0.9);
     font-size: 10px;
-    color: #C9A84C;
-}
-.logo p {
-    font-size: 9px;
-    color: #999;
-    letter-spacing: 3px;
-    margin-top: 2px;
+    letter-spacing: 2.5px;
     text-transform: uppercase;
-}
-
-/* ── Search Bar ── */
-.search-container {
-    flex: 1;
-    max-width: 780px;
-    min-width: 250px;
-    margin: 0 28px;
-}
-.search-form {
-    display: flex;
-    align-items: center;
-    border: 1.5px solid #E2D5C3;
-    border-radius: 4px;
-    background: #FFFFFF;
-    transition: border-color 0.25s, box-shadow 0.25s;
-    position: relative;
-}
-.search-form:focus-within {
-    border-color: #6B1F2A;
-    box-shadow: 0 0 0 3px rgba(107,31,42,0.07);
-}
-
-/* Custom category selector */
-.search-cat-wrap {
-    position: relative;
-    flex-shrink: 0;
-}
-.search-cat-btn {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 16px;
-    height: 44px;
-    background: #F9F3EC;
-    border: none;
-    border-right: 1.5px solid #E2D5C3;
-    border-radius: 4px 0 0 4px;
+    text-align: center;
+    padding: 9px 5%;
     font-family: 'DM Sans', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: #6B1F2A;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.2s;
-    min-width: 100px;
-    justify-content: space-between;
-}
-.search-cat-btn:hover { background: #F3EAE0; }
-.search-cat-btn svg {
-    transition: transform 0.2s;
-    flex-shrink: 0;
-    color: #C9A84C;
-}
-.search-cat-wrap.open .search-cat-btn svg {
-    transform: rotate(180deg);
-}
-
-/* Custom dropdown list */
-.search-cat-list {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    min-width: 160px;
-    background: #fff;
-    border: 1px solid #E2D5C3;
-    border-top: 2px solid #6B1F2A;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
-    z-index: 500;
-    display: none;
-    border-radius: 0 0 4px 4px;
-    overflow: hidden;
-}
-.search-cat-wrap.open .search-cat-list { display: block; }
-.search-cat-list li {
-    list-style: none;
-}
-.search-cat-list li a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
-    font-size: 12px;
     font-weight: 400;
-    color: #4A3728;
+    position: relative;
+    z-index: 1001;
+    border-bottom: 1px solid rgba(201,168,76,0.08);
+}
+.vastra-announce a {
+    color: #C9A84C;
     text-decoration: none;
-    transition: background 0.15s, color 0.15s;
-    cursor: pointer;
-    font-family: 'DM Sans', sans-serif;
+    border-bottom: 1px solid rgba(201,168,76,0.3);
+    padding-bottom: 1px;
+    transition: border-color 0.2s;
 }
-.search-cat-list li a:hover,
-.search-cat-list li a.active {
-    background: #F9F3EC;
-    color: #6B1F2A;
-    font-weight: 500;
+.vastra-announce a:hover { border-color: #C9A84C; }
+
+/* ── FLOATING NAVBAR SHELL ── */
+.vastra-nav-shell {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
 }
-.search-cat-list li a .cat-dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: #C9A84C;
+
+/* The actual floating bar */
+.vastra-bar {
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(20px) saturate(1.8);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    border-bottom: 1px solid rgba(107, 31, 42, 0.07);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.04), 0 8px 32px rgba(0,0,0,0.04);
+    transition: background 0.3s ease, box-shadow 0.3s ease;
+    padding: 0 5%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 32px;
+    height: 64px;
+}
+
+/* Scrolled state — slightly more opaque */
+.vastra-nav-shell.scrolled .vastra-bar {
+    background: rgba(255, 255, 255, 0.99);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.06), 0 12px 40px rgba(0,0,0,0.07);
+}
+
+/* ── LOGO ── */
+.vastra-logo {
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     flex-shrink: 0;
-    opacity: 0;
-    transition: opacity 0.15s;
+    line-height: 1;
 }
-.search-cat-list li a:hover .cat-dot,
-.search-cat-list li a.active .cat-dot { opacity: 1; }
-/* hidden real select for form submission */
-.search-cat-hidden { display: none; }
-
-/* Search input */
-.search-input {
-    flex: 1;
-    border: none;
-    padding: 0 14px;
-    height: 44px;
-    font-size: 13px;
+.vastra-logo-wordmark {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: #1A1A1A;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    line-height: 1;
+}
+.vastra-logo-wordmark sup {
+    font-size: 8px;
+    color: #C9A84C;
+    letter-spacing: 0;
+    vertical-align: super;
+    margin-left: 1px;
+}
+.vastra-logo-sub {
+    font-size: 7.5px;
+    color: #C9A84C;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    margin-top: 4px;
+    font-weight: 400;
     font-family: 'DM Sans', sans-serif;
-    outline: none;
-    background: transparent;
-    color: #222;
-}
-.search-input::placeholder {
-    color: #C5B9AE;
-    font-weight: 300;
 }
 
-/* Search button */
-.search-button {
-    height: 44px;
-    padding: 0 20px;
-    background: #6B1F2A;
-    border: none;
-    border-radius: 0 3px 3px 0;
-    cursor: pointer;
-    color: #fff;
+/* ── CENTER NAV LINKS ── */
+.vastra-nav-links {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background 0.2s;
+    gap: 2px;
+}
+.vastra-nav-links > a,
+.vastra-nav-links > .vn-dropdown > button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #3A2A24;
+    text-decoration: none;
+    padding: 8px 14px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    position: relative;
+    transition: color 0.2s ease;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.vastra-nav-links > a::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 1px;
+    background: #C9A84C;
+    transition: width 0.25s ease, left 0.25s ease;
+}
+.vastra-nav-links > a:hover { color: #6B1F2A; }
+.vastra-nav-links > a:hover::after { width: calc(100% - 28px); left: 14px; }
+.vastra-nav-links > a.vn-active { color: #6B1F2A; }
+.vastra-nav-links > a.vn-active::after { width: calc(100% - 28px); left: 14px; }
+
+.vn-new-tag {
+    color: #C53030 !important;
+    font-weight: 600 !important;
+}
+
+/* dropdown trigger chevron */
+.vn-chev {
+    width: 8px;
+    height: 8px;
+    transition: transform 0.2s;
+    color: #C9A84C;
     flex-shrink: 0;
 }
-.search-button:hover { background: #4A1520; }
-.search-button svg { display: block; }
+.vn-dropdown:hover .vn-chev { transform: rotate(180deg); }
 
-/* Icons */
-.header-icons {
-    display: flex;
-    gap: 20px;
-    align-items: center;
-}
-.icon {
+/* ── MEGA DROPDOWN ── */
+.vn-dropdown {
     position: relative;
-    text-decoration: none;
-    font-size: 18px;
-    color: #333;
-    display: flex;
-    align-items: center;
-    transition: color 0.3s ease;
 }
-.icon:hover {
-    color: #C9A84C;
-}
-.icon .badge {
-    position: absolute;
-    top: -8px;
-    right: -10px;
-    background: #C9A84C;
-    color: #6B1F2A;
-    font-size: 9px;
-    font-weight: 600;
-    padding: 2px 5px;
-    border-radius: 10px;
-}
-.login-btn {
-    background: transparent;
-    border: 1px solid #DDD;
-    color: #333;
-    padding: 8px 20px;
-    border-radius: 30px;
-    text-decoration: none;
-    font-size: 11px;
+.vn-dropdown > button {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10.5px;
     font-weight: 500;
-    letter-spacing: 1px;
-    transition: all 0.3s ease;
-}
-.login-btn:hover {
-    border-color: #C9A84C;
-    color: #C9A84C;
-    background: transparent;
-}
-/* Account dropdown wrapper */
-.account-dropdown {
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #3A2A24;
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 8px 14px;
     position: relative;
-}
-.account-icon-btn {
-    position: relative;
-    text-decoration: none;
-    color: #333;
+    transition: color 0.2s;
     display: flex;
     align-items: center;
-    transition: color 0.2s;
-    cursor: pointer;
-    background: none;
-    border: none;
-    padding: 0;
+    gap: 5px;
+    white-space: nowrap;
 }
-.account-icon-btn:hover { color: #C9A84C; }
-
-/* The dropdown panel */
-.acct-panel {
+.vn-dropdown > button::after {
+    content: '';
     position: absolute;
-    top: calc(100% + 14px);
-    right: -10px;
-    width: 220px;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 1px;
+    background: #C9A84C;
+    transition: width 0.25s ease, left 0.25s ease;
+}
+.vn-dropdown:hover > button { color: #6B1F2A; }
+.vn-dropdown:hover > button::after { width: calc(100% - 28px); left: 14px; }
+
+.vn-mega {
+    position: absolute;
+    top: calc(100% + 16px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: 720px;
     background: #fff;
-    border: 1px solid #EAEAEA;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.1);
-    border-top: 3px solid #C9A84C;
-    z-index: 999;
+    border: 1px solid rgba(107,31,42,0.06);
+    border-top: 2px solid #C9A84C;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.10);
+    padding: 32px;
+    display: none;
     opacity: 0;
-    pointer-events: none;
-    transform: translateY(-6px);
+    transform: translateX(-50%) translateY(-8px);
     transition: opacity 0.2s ease, transform 0.2s ease;
 }
-.account-dropdown.open .acct-panel {
+.vn-dropdown:hover .vn-mega {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 28px;
     opacity: 1;
-    pointer-events: all;
-    transform: translateY(0);
+    transform: translateX(-50%) translateY(0);
+    animation: vnMegaIn 0.18s ease forwards;
+}
+@keyframes vnMegaIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.vn-mega-col-head {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #C9A84C;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #F0EAE3;
+}
+.vn-mega-links {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.vn-mega-links a {
+    font-size: 12px;
+    color: #5A4A40;
+    text-decoration: none;
+    padding: 6px 0;
+    transition: color 0.15s, padding-left 0.15s;
+    border-bottom: 1px solid transparent;
+}
+.vn-mega-links a:hover { color: #6B1F2A; padding-left: 6px; }
+.vn-mega-footer {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    padding-top: 20px;
+    border-top: 1px solid #F0EAE3;
+}
+.vn-mega-offer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1A1A1A;
+    padding: 14px 22px;
+    text-decoration: none;
+    transition: background 0.2s;
+}
+.vn-mega-offer:hover { background: #6B1F2A; }
+.vn-mega-offer-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 600;
+    color: #C9A84C;
+    text-transform: uppercase;
+}
+.vn-mega-offer-sub {
+    font-size: 11px;
+    color: rgba(255,255,255,0.55);
 }
 
-/* Panel header */
-.acct-panel-head {
-    padding: 14px 18px 12px;
-    border-bottom: 1px solid #F0F0F0;
-    background: #FAFAFA;
+/* ── RIGHT ACTIONS ── */
+.vastra-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
 }
-.acct-panel-name {
+
+/* Search toggle */
+.vna-search-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #3A2A24;
+    border-radius: 50%;
+    transition: color 0.2s, background 0.2s;
+}
+.vna-search-btn:hover { color: #6B1F2A; background: rgba(107,31,42,0.05); }
+
+/* Icon links */
+.vna-icon {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    text-decoration: none;
+    color: #3A2A24;
+    transition: color 0.2s, background 0.2s;
+}
+.vna-icon:hover { color: #6B1F2A; background: rgba(107,31,42,0.05); }
+.vna-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 16px;
+    height: 16px;
+    background: #C9A84C;
+    color: #1A1A1A;
+    font-size: 8px;
+    font-weight: 700;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    border: 1.5px solid #fff;
+}
+
+/* Divider between icons and account */
+.vna-divider {
+    width: 1px;
+    height: 20px;
+    background: rgba(107,31,42,0.12);
+    margin: 0 4px;
+}
+
+/* Account dropdown */
+.vna-account {
+    position: relative;
+}
+.vna-acct-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #3A2A24;
+    border-radius: 50%;
+    transition: color 0.2s, background 0.2s;
+}
+.vna-acct-btn:hover { color: #6B1F2A; background: rgba(107,31,42,0.05); }
+
+.vna-acct-panel {
+    position: absolute;
+    top: calc(100% + 14px);
+    right: -8px;
+    width: 210px;
+    background: #fff;
+    border: 1px solid rgba(107,31,42,0.07);
+    border-top: 2px solid #C9A84C;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+    z-index: 999;
+}
+.vna-account.open .vna-acct-panel {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+.vna-acct-head {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid #F5F0EB;
+    background: #FAFAF9;
+}
+.vna-acct-name {
     font-family: 'Playfair Display', serif;
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     color: #1A1A1A;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.acct-panel-sub {
-    font-size: 10px;
-    color: #999;
-    margin-top: 2px;
-    letter-spacing: 0.3px;
-}
-
-/* Panel links */
-.acct-panel-links {
-    padding: 8px 0;
-}
-.acct-panel-links a {
+.vna-acct-sub { font-size: 10px; color: #AAA; margin-top: 2px; letter-spacing: 0.3px; }
+.vna-acct-links { padding: 8px 0; }
+.vna-acct-links a {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 18px;
+    padding: 9px 16px;
     font-size: 12px;
-    font-weight: 400;
     color: #444;
     text-decoration: none;
     transition: background 0.15s, color 0.15s;
+    font-family: 'DM Sans', sans-serif;
 }
-.acct-panel-links a:hover {
-    background: #FDF8EE;
-    color: #6B1F2A;
-}
-.acct-panel-links a svg { flex-shrink: 0; opacity: 0.6; }
-.acct-panel-links a:hover svg { opacity: 1; }
-.acct-panel-divider {
+.vna-acct-links a:hover { background: #FDF8EE; color: #6B1F2A; }
+.vna-acct-links hr {
     border: none;
     border-top: 1px solid #F0F0F0;
     margin: 4px 0;
 }
-.acct-panel-logout {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 18px;
-    font-size: 12px;
-    color: #C53030 !important;
-    text-decoration: none;
-    transition: background 0.15s;
-}
-.acct-panel-logout:hover {
-    background: #FFF5F5 !important;
+.vna-acct-links .logout {
     color: #C53030 !important;
 }
-
-/* Bottom Navigation - Maroon Accents */
-.bottom-nav {
-    background: #FFFFFF;
-    border-bottom: 1px solid #EAEAEA;
-    padding: 0 5%;
-}
-.bottom-nav-inner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    max-width: 1400px;
-    margin: 0 auto;
-}
-.category-links {
-    display: flex;
-    gap: 0;
-}
-.category-links > a {
-    padding: 14px 18px;
-    font-size: 12px;
-    font-weight: 500;
-    color: #4A3728;
-    text-decoration: none;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    transition: color 0.3s ease;
-    position: relative;
-}
-.category-links > a:hover {
-    color: #6B1F2A;
-}
-.category-links > a::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: 0;
-    height: 2px;
+.vna-acct-links .logout:hover { background: #FFF5F5 !important; color: #C53030 !important; }
+.vna-count {
+    margin-left: auto;
     background: #6B1F2A;
-    transition: all 0.3s ease;
-    transform: translateX(-50%);
-}
-.category-links > a:hover::after {
-    width: 30px;
-}
-.category-links > a.active-nav {
-    color: #6B1F2A;
-    font-weight: 600;
-}
-.category-links > a.active-nav::after {
-    width: 30px;
+    color: #fff;
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 10px;
 }
 
-/* Main Nav - 3rd NAVBAR (Bottom Navigation) - NO Messages, NO Cart, NO Wishlist */
-.main-nav {
-    display: flex;
-    gap: 24px;
-}
-.main-nav a {
-    padding: 14px 0;
-    font-size: 12px;
+/* Auth buttons */
+.vna-login {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10.5px;
     font-weight: 500;
-    color: #4A3728;
-    text-decoration: none;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    transition: color 0.3s ease;
-    position: relative;
-}
-.main-nav a:hover {
-    color: #6B1F2A;
-}
-.main-nav a::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: 0;
-    height: 2px;
-    background: #6B1F2A;
-    transition: all 0.3s ease;
-    transform: translateX(-50%);
-}
-.main-nav a:hover::after {
-    width: 20px;
-}
-
-/* Dropdown */
-.dropdown {
-    position: relative;
-}
-
-/* Shop by Category Button - Maroon Premium */
-.shop-category-btn {
-    background: transparent !important;
-    color: #6B1F2A !important;
-    padding: 14px 18px !important;
-    font-weight: 600 !important;
-    font-size: 12px !important;
-    letter-spacing: 1px !important;
-    text-transform: uppercase !important;
-}
-
-.shop-category-btn:hover {
-    color: #6B1F2A !important;
-    background: transparent !important;
-}
-
-/* Dropdown Arrow */
-.dropdown > a::after {
-    content: '▼';
-    font-size: 8px;
-    margin-left: 6px;
-    color: #999;
-    display: inline-block;
-    transition: transform 0.3s ease;
-}
-
-.dropdown:hover > a::after {
-    transform: rotate(180deg);
-}
-
-/* Mega Menu - Premium */
-.luxury-menu {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    background: #FFFFFF;
-    box-shadow: 0 20px 50px rgba(0,0,0,0.08);
-    width: 780px;
-    padding: 30px;
-    z-index: 1000;
-    border-radius: 0;
-    border: none;
-    border-top: 3px solid #C9A84C;
-    margin-top: 0;
-    display: none;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.dropdown:hover .luxury-menu {
-    display: block;
-    opacity: 1;
-    animation: slideDown 0.25s ease;
-}
-
-@keyframes slideDown {
-    from {
-        opacity: 0;
-        transform: translateY(-10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.luxury-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 30px;
-}
-
-.luxury-col-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 20px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid #F0F0F0;
-}
-
-.luxury-icon {
-    font-size: 16px;
-    color: #C9A84C;
-}
-
-.luxury-col-header h4 {
-    font-size: 11px;
-    font-weight: 600;
-    color: #6B1F2A;
-    margin: 0;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-}
-
-.luxury-links {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.luxury-links a {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 0;
-    font-size: 12px;
-    font-weight: 400;
-    color: #666;
+    color: #3A2A24;
     text-decoration: none;
-    transition: all 0.2s ease;
+    padding: 7px 14px;
+    transition: color 0.2s;
 }
-
-.luxury-links a:hover {
-    color: #6B1F2A;
-    padding-left: 5px;
-}
-
-.admin-link {
-    display: inline-flex !important;
-    align-items: center;
-    gap: 6px;
-    color: #6B1F2A !important;
-    font-weight: 600 !important;
-}
-
-.luxury-footer {
-    margin-top: 25px;
-    padding-top: 20px;
-    border-top: 1px solid #F0F0F0;
-}
-
-.luxury-offer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #6B1F2A;
-    padding: 12px 20px;
-    border-radius: 0;
-    text-decoration: none;
-    transition: all 0.3s ease;
-}
-
-.luxury-offer span:first-child {
-    font-size: 12px;
+.vna-login:hover { color: #6B1F2A; }
+.vna-register {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
     font-weight: 600;
-    color: #C9A84C;
-    letter-spacing: 1px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #fff;
+    background: #6B1F2A;
+    text-decoration: none;
+    padding: 8px 18px;
+    border-radius: 2px;
+    transition: background 0.2s;
 }
+.vna-register:hover { background: #4A1520; }
 
-.luxury-offer span:last-child {
-    font-size: 11px;
-    color: rgba(255,255,255,0.7);
-}
-
-.luxury-offer:hover {
-    background: #4A1520;
-}
-
-.luxury-offer:hover span:first-child,
-.luxury-offer:hover span:last-child {
-    color: #C9A84C;
-}
-
-/* Mobile */
-.hamburger {
+/* Hamburger */
+.vna-hamburger {
     display: none;
     flex-direction: column;
-    gap: 4px;
-    cursor: pointer;
+    gap: 5px;
     background: none;
     border: none;
-    padding: 8px;
+    cursor: pointer;
+    padding: 6px;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
 }
-.hamburger span {
+.vna-hamburger span {
+    display: block;
     width: 20px;
-    height: 2px;
-    background: #6B1F2A;
-    border-radius: 2px;
+    height: 1.5px;
+    background: #3A2A24;
     transition: all 0.3s ease;
+    transform-origin: center;
 }
-.mobile-drawer {
-    display: none;
-    background: white;
-    padding: 20px 5%;
-    border-top: 1px solid #eee;
-}
-.mobile-drawer.open {
+.vna-hamburger.open span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+.vna-hamburger.open span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.vna-hamburger.open span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+
+/* ── SEARCH OVERLAY ── */
+.vastra-search-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,16,12,0.75);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
     display: flex;
     flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 120px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s;
 }
-.mobile-drawer-search {
+.vastra-search-overlay.open {
+    opacity: 1;
+    visibility: visible;
+}
+.vso-inner {
+    width: min(680px, 90vw);
+    position: relative;
+}
+.vso-label {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(201,168,76,0.6);
+    margin-bottom: 20px;
+    display: block;
+}
+.vso-form {
     display: flex;
     align-items: center;
-    border: 1px solid #EAEAEA;
-    border-radius: 30px;
-    overflow: hidden;
-    margin-bottom: 12px;
+    border-bottom: 1.5px solid rgba(201,168,76,0.4);
+    padding-bottom: 10px;
 }
-.mobile-drawer-search input {
+.vso-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.6rem, 4vw, 2.5rem);
+    font-style: italic;
+    color: #fff;
+    caret-color: #C9A84C;
+}
+.vso-input::placeholder { color: rgba(255,255,255,0.2); }
+.vso-submit {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #C9A84C;
+    padding: 0 0 0 16px;
+    transition: transform 0.2s;
+}
+.vso-submit:hover { transform: translateX(4px); }
+.vso-close {
+    position: absolute;
+    top: -60px;
+    right: 0;
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.5);
+    font-size: 24px;
+    cursor: pointer;
+    transition: color 0.2s;
+    line-height: 1;
+}
+.vso-close:hover { color: #fff; }
+.vso-hint {
+    font-size: 10px;
+    color: rgba(255,255,255,0.25);
+    margin-top: 16px;
+    letter-spacing: 1px;
+    display: block;
+}
+
+/* ── MOBILE DRAWER ── */
+.vastra-mobile-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: min(320px, 88vw);
+    height: 100dvh;
+    background: #fff;
+    box-shadow: -24px 0 80px rgba(0,0,0,0.14);
+    z-index: 1500;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow-y: auto;
+}
+.vastra-mobile-drawer.open { transform: translateX(0); }
+.vastra-drawer-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,16,12,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 1499;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+}
+.vastra-drawer-overlay.open { opacity: 1; visibility: visible; }
+.vmd-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid #F5F0EB;
+    flex-shrink: 0;
+}
+.vmd-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #3A2A24;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background 0.2s;
+}
+.vmd-close:hover { background: #F5F0EB; }
+.vmd-search-row {
+    padding: 16px 24px;
+    border-bottom: 1px solid #F5F0EB;
+    flex-shrink: 0;
+}
+.vmd-search-form {
+    display: flex;
+    align-items: center;
+    border: 1px solid #E2D5C3;
+    border-radius: 2px;
+    overflow: hidden;
+}
+.vmd-search-input {
     flex: 1;
     border: none;
     outline: none;
     background: none;
-    padding: 10px 16px;
-    font-size: 14px;
+    padding: 10px 14px;
+    font-size: 13px;
     font-family: 'DM Sans', sans-serif;
+    color: #1A1A1A;
 }
-.mobile-drawer-search button {
-    background: transparent;
+.vmd-search-input::placeholder { color: #C5B9AE; }
+.vmd-search-btn {
+    background: #6B1F2A;
     border: none;
-    padding: 10px 16px;
-    color: #6B1F2A;
+    padding: 10px 14px;
     cursor: pointer;
+    color: #fff;
 }
-.mobile-drawer a {
-    padding: 12px 0;
+.vmd-body {
+    flex: 1;
+    padding: 8px 0 24px;
+    overflow-y: auto;
+}
+.vmd-label {
+    font-size: 9px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: #C9A84C;
+    font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    padding: 16px 24px 8px;
+    display: block;
+}
+.vmd-body a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    font-size: 13px;
+    color: #3A2A24;
     text-decoration: none;
-    color: #4A3728;
-    border-bottom: 1px solid #f0f0f0;
-    font-size: 14px;
-    font-weight: 500;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    border-bottom: 1px solid #F9F5F0;
+    transition: background 0.15s, color 0.15s, padding-left 0.15s;
 }
-.mobile-drawer a:last-child {
-    border-bottom: none;
+.vmd-body a:hover { background: #FDF8EE; color: #6B1F2A; padding-left: 30px; }
+.vmd-body hr {
+    border: none;
+    border-top: 1px solid #F0EAE3;
+    margin: 8px 24px;
+}
+.vmd-body .logout-link { color: #C53030 !important; }
+.vmd-body .logout-link:hover { background: #FFF5F5 !important; color: #C53030 !important; }
+.vmd-badge-inline {
+    background: #6B1F2A;
+    color: #fff;
+    font-size: 9px;
+    padding: 1px 7px;
+    border-radius: 10px;
 }
 
-/* Responsive */
-@media (max-width: 950px) {
-    .search-container {
-        display: none;
-    }
-    .category-links > a:not(.dropdown) {
-        display: none;
-    }
-    .hamburger {
-        display: flex;
-    }
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px) {
+    .vastra-nav-links { gap: 0; }
+    .vastra-nav-links > a,
+    .vn-dropdown > button { padding: 8px 10px; font-size: 9.5px; }
+    .vn-mega { width: 640px; }
 }
-
+@media (max-width: 900px) {
+    .vastra-bar {
+        grid-template-columns: auto auto;
+        justify-content: space-between;
+    }
+    .vastra-nav-links { display: none; }
+    .vna-divider { display: none; }
+    .vna-hamburger { display: flex; }
+    .vna-search-btn { display: none; }
+}
+@media (max-width: 768px) {
+    /* Hide top-bar icons on mobile — bottom nav handles them */
+    .vna-icon { display: none; }
+    .vna-acct-btn { display: none; }
+    .vna-account { display: none; }
+    .vna-login { display: none; }
+    .vna-register { display: none; }
+    /* .vna-hamburger stays visible (display:flex, set at 900px above) —
+       it's the ONLY way to reach the drawer's FAQ/Contact/About/Pickup
+       Points/category-quicklinks on real phone widths. Those pages
+       aren't in the bottom nav or footer, so hiding this would make
+       them completely unreachable on mobile. */
+    /* Add bottom padding so content doesn't hide behind bottom nav */
+    body { padding-bottom: 64px; }
+}
 @media (max-width: 600px) {
-    .top-bar-left a {
-        display: none;
+    .vastra-bar { padding: 0 4%; height: 54px; gap: 16px; }
+    .vastra-logo-wordmark { font-size: 19px; letter-spacing: 3px; }
+    .vastra-logo-sub { display: none; }
+    .vastra-announce { font-size: 9px; letter-spacing: 1.5px; padding: 7px 4%; }
+}
+@media (max-width: 400px) {
+    .vastra-bar { padding: 0 16px; height: 54px; }
+    .vastra-logo-wordmark { font-size: 17px; }
+}
+
+/* ── BOTTOM NAVIGATION BAR (mobile only) ── */
+.vastra-bottom-nav {
+    display: none;
+}
+@media (max-width: 768px) {
+    .vastra-bottom-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 64px;
+        background: #fff;
+        border-top: 1px solid rgba(107,31,42,0.10);
+        box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+        z-index: 1200;
+        align-items: stretch;
     }
-    .logo h1 {
-        font-size: 20px;
+    .vbn-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        text-decoration: none;
+        color: #9A8A7A;
+        font-family: 'DM Sans', sans-serif;
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 0.3px;
+        transition: color 0.2s;
+        position: relative;
+        border: none;
+        background: none;
+        cursor: pointer;
+        padding: 0;
     }
-    .logo p {
-        font-size: 7px;
-        letter-spacing: 2px;
+    .vbn-item:hover,
+    .vbn-item.active {
+        color: #6B1F2A;
+    }
+    .vbn-item svg {
+        width: 22px;
+        height: 22px;
+        stroke-width: 1.6;
+    }
+    .vbn-item.active svg {
+        stroke-width: 2.2;
+    }
+    .vbn-badge {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        margin-left: 6px;
+        width: 16px;
+        height: 16px;
+        background: #C9A84C;
+        color: #1A1A1A;
+        font-size: 8px;
+        font-weight: 700;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1.5px solid #fff;
+    }
+    /* Active indicator dot */
+    .vbn-item.active::after {
+        content: '';
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 4px;
+        height: 4px;
+        background: #6B1F2A;
+        border-radius: 50%;
+    }
+    /* Browse button — gold highlight */
+    .vbn-item.vbn-browse {
+        color: #6B1F2A;
+    }
+    .vbn-item.vbn-browse svg {
+        color: #6B1F2A;
     }
 }
 </style>
 
-<!-- 1st NAVBAR: Top Bar - Maroon -->
-<div class="top-bar">
-    <div class="top-bar-left">
-        <a href="/vastra/showrooms.php">Pickup Points</a>
-        <a href="/vastra/about.php">About Us</a>
-    </div>
-    <div class="top-bar-right">
-        <a href="tel:+919876543210">+91 98765 43210</a>
-        <a href="/vastra/contact.php">Contact</a>
+<!-- SEARCH OVERLAY -->
+<div class="vastra-search-overlay" id="vastraSearchOverlay">
+    <div class="vso-inner">
+        <button class="vso-close" id="vsoClose" aria-label="Close search">✕</button>
+        <span class="vso-label">Search VASTRA</span>
+        <form action="<?= url("browse.php") ?>" method="GET" class="vso-form">
+            <input type="text" name="search" class="vso-input" id="vsoInput" placeholder="Kanjivaram, Wedding, Silk…" autocomplete="off">
+            <button type="submit" class="vso-submit" aria-label="Search">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+        </form>
+        <span class="vso-hint">Wedding · Festival · Kanjivaram · Banarasi · Silk · Cotton</span>
     </div>
 </div>
 
-<!-- 2nd NAVBAR: Main Header with Search, Icons, Messages -->
-<div class="main-header">
-    <a href="/vastra/index.php" class="logo">
-        <h1>VASTRA<sup>™</sup></h1>
-        <p>RENT THE TRADITION</p>
-    </a>
+<!-- DRAWER OVERLAY -->
+<div class="vastra-drawer-overlay" id="vastraDrawerOverlay"></div>
 
-    <div class="search-container">
-        <form action="/vastra/browse.php" method="GET" class="search-form" id="searchForm">
-
-            <!-- Custom category dropdown -->
-            <div class="search-cat-wrap" id="searchCatWrap">
-                <button type="button" class="search-cat-btn" id="searchCatBtn">
-                    <span id="searchCatLabel">All</span>
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-                </button>
-                <ul class="search-cat-list" id="searchCatList">
-                    <li><a href="#" data-val="" class="active"><span class="cat-dot"></span>All Sarees</a></li>
-                    <li><a href="#" data-val="Wedding"><span class="cat-dot"></span>Wedding</a></li>
-                    <li><a href="#" data-val="Festival"><span class="cat-dot"></span>Festival</a></li>
-                    <li><a href="#" data-val="Party"><span class="cat-dot"></span>Party</a></li>
-                    <li><a href="#" data-val="Reception"><span class="cat-dot"></span>Reception</a></li>
-                    <li><a href="#" data-val="Sangeet"><span class="cat-dot"></span>Sangeet</a></li>
-                    <li><a href="#" data-val="Casual"><span class="cat-dot"></span>Casual</a></li>
-                </ul>
-                <input type="hidden" name="occasion" class="search-cat-hidden" id="searchCatHidden" value="">
-            </div>
-
-            <input type="text" name="search" class="search-input" placeholder="Search for sarees, fabrics, occasions...">
-            <button type="submit" class="search-button" aria-label="Search">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+<!-- MOBILE DRAWER -->
+<div class="vastra-mobile-drawer" id="vastraMobileDrawer">
+    <div class="vmd-head">
+        <a href="<?= url("index.php") ?>" class="vastra-logo" style="text-decoration:none;">
+            <span class="vastra-logo-wordmark">VASTRA<sup>™</sup></span>
+            <span class="vastra-logo-sub">Rent the Tradition</span>
+        </a>
+        <button class="vmd-close" id="vmdClose" aria-label="Close menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+    <div class="vmd-search-row">
+        <form action="<?= url("browse.php") ?>" method="GET" class="vmd-search-form">
+            <input type="text" name="search" class="vmd-search-input" placeholder="Search sarees…">
+            <button type="submit" class="vmd-search-btn" aria-label="Search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
             </button>
         </form>
     </div>
-
-    <div class="header-icons">
-        <?php if (isUserLoggedIn()): ?>
-            <a href="/vastra/wishlist.php" class="icon" aria-label="Wishlist">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-                <?php if($wishCount > 0): ?><span class="badge"><?= $wishCount ?></span><?php endif; ?>
-            </a>
-            <a href="/vastra/cart.php" class="icon" aria-label="Cart">
-                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
-                <?php if($cartCount > 0): ?><span class="badge"><?= $cartCount ?></span><?php endif; ?>
-            </a>
-
-            <!-- Account dropdown -->
-            <div class="account-dropdown">
-                <a href="/vastra/my-account.php" class="account-icon-btn icon" aria-label="My Account">
-                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                </a>
-                <div class="acct-panel">
-                    <div class="acct-panel-head">
-                        <div class="acct-panel-name">
-                            <?= htmlspecialchars($_SESSION['name'] ?? 'My Account') ?>
-                        </div>
-                        <div class="acct-panel-sub">Manage your account</div>
-                    </div>
-                    <div class="acct-panel-links">
-                        <a href="/vastra/my-account.php">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-                            My Account
-                        </a>
-                        <a href="/vastra/my-rentals.php">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-                            My Orders
-                        </a>
-                        <a href="/vastra/wishlist.php">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
-                            Wishlist<?php if($wishCount > 0): ?> <span style="margin-left:auto;background:#6B1F2A;color:#fff;font-size:9px;padding:1px 6px;border-radius:10px;"><?= $wishCount ?></span><?php endif; ?>
-                        </a>
-                        <a href="/vastra/cart.php">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6"/></svg>
-                            My Bag<?php if($cartCount > 0): ?> <span style="margin-left:auto;background:#6B1F2A;color:#fff;font-size:9px;padding:1px 6px;border-radius:10px;"><?= $cartCount ?></span><?php endif; ?>
-                        </a>
-                        <?php if(isUserAdmin()): ?>
-                        <a href="/vastra/admin/dashboard.php" style="color:#C9A84C;">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                            Admin Panel
-                        </a>
-                        <?php endif; ?>
-                        <hr class="acct-panel-divider">
-                        <a href="/vastra/logout.php" class="acct-panel-logout">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C53030" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                            Logout
-                        </a>
-                    </div>
-                </div>
-            </div>
-
-        <?php else: ?>
-            <a href="/vastra/login.php" class="login-btn">Login</a>
+    <div class="vmd-body">
+        <span class="vmd-label">Collections</span>
+        <a href="<?= url("browse.php") ?>">Browse All Sarees</a>
+        <a href="<?= url("browse.php?occasion=Wedding") ?>">Wedding</a>
+        <a href="<?= url("browse.php?occasion=Festival") ?>">Festival</a>
+        <a href="<?= url("browse.php?occasion=Sangeet") ?>">Sangeet</a>
+        <a href="<?= url("browse.php?occasion=Reception") ?>">Reception</a>
+        <a href="<?= url("browse.php?fabric=Silk") ?>">Silk Collection</a>
+        <a href="<?= url("browse.php?badge=New") ?>" style="color:#C53030;">New Arrivals</a>
+        <a href="<?= url("browse.php?badge=Premium") ?>" style="color:#C9A84C;">Premium</a>
+        <hr>
+        <?php if(isUserLoggedIn()): ?>
+        <span class="vmd-label">My Account</span>
+        <a href="<?= url("my-rentals.php") ?>">My Rentals</a>
+        <a href="<?= url("wishlist.php") ?>">
+            Wishlist
+            <?php if($wishCount > 0): ?><span class="vmd-badge-inline"><?= $wishCount ?></span><?php endif; ?>
+        </a>
+        <a href="<?= url("cart.php") ?>">
+            My Bag
+            <?php if($cartCount > 0): ?><span class="vmd-badge-inline"><?= $cartCount ?></span><?php endif; ?>
+        </a>
+        <a href="<?= url("my-account.php") ?>">Settings</a>
+        <?php if(isUserAdmin()): ?>
+            <a href="<?= url("admin/dashboard.php") ?>" style="color:#C9A84C;">Admin Dashboard</a>
         <?php endif; ?>
-        <button class="hamburger" id="hamburger">
-            <span></span><span></span><span></span>
-        </button>
+        <hr>
+        <a href="<?= url("logout.php") ?>" class="logout-link">Logout</a>
+        <?php else: ?>
+        <span class="vmd-label">Account</span>
+        <a href="<?= url("login.php") ?>">Login</a>
+        <a href="<?= url("register.php") ?>" style="color:#6B1F2A; font-weight:600;">Create Account</a>
+        <?php endif; ?>
+        <hr>
+        <span class="vmd-label">Explore</span>
+        <a href="<?= url("index.php") ?>">Home</a>
+        <a href="<?= url("faq.php") ?>">FAQ</a>
+        <a href="<?= url("showrooms.php") ?>">Pickup Points</a>
+        <a href="<?= url("contact.php") ?>">Contact</a>
+        <a href="<?= url("about.php") ?>">About VASTRA</a>
     </div>
 </div>
 
-<!-- 3rd NAVBAR: Bottom Navigation - NO Messages, NO Cart, NO Wishlist -->
-<div class="bottom-nav">
-    <div class="bottom-nav-inner">
-        <div class="category-links">
-            <div class="dropdown">
-                <a href="#" class="shop-category-btn">Shop by Category</a>
-                <div class="luxury-menu">
-                    <div class="luxury-grid">
-                        <div class="luxury-col">
-                            <div class="luxury-col-header">
-                                <span class="luxury-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>
-                                <h4>Occasion</h4>
-                            </div>
-                            <div class="luxury-links">
-                                <a href="/vastra/browse.php?occasion=Wedding">Wedding</a>
-                                <a href="/vastra/browse.php?occasion=Festival">Festival</a>
-                                <a href="/vastra/browse.php?occasion=Party">Party</a>
-                                <a href="/vastra/browse.php?occasion=Reception">Reception</a>
-                                <a href="/vastra/browse.php?occasion=Sangeet">Sangeet</a>
-                                <a href="/vastra/browse.php?occasion=Casual">Casual</a>
-                            </div>
-                        </div>
-                        <div class="luxury-col">
-                            <div class="luxury-col-header">
-                                <span class="luxury-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6a3 3 0 013-3h12a3 3 0 013 3v3a3 3 0 01-3 3H6a3 3 0 01-3-3V6z"/><path d="M3 15a3 3 0 013-3h3v6a3 3 0 01-3 3H6a3 3 0 01-3-3v-3z"/></svg></span>
-                                <h4>Fabric</h4>
-                            </div>
-                            <div class="luxury-links">
-                                <a href="/vastra/browse.php?fabric=Silk">Silk</a>
-                                <a href="/vastra/browse.php?fabric=Cotton">Cotton</a>
-                                <a href="/vastra/browse.php?fabric=Georgette">Georgette</a>
-                                <a href="/vastra/browse.php?fabric=Chanderi">Chanderi</a>
-                                <a href="/vastra/browse.php?fabric=Banarasi">Banarasi</a>
-                                <a href="/vastra/browse.php?fabric=Kanjivaram">Kanjivaram</a>
-                            </div>
-                        </div>
-                        <div class="luxury-col">
-                            <div class="luxury-col-header">
-                                <span class="luxury-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></span>
-                                <h4>Budget / Day</h4>
-                            </div>
-                            <div class="luxury-links">
-                                <a href="/vastra/browse.php?min_price=0&max_price=500">Under ₹500</a>
-                                <a href="/vastra/browse.php?min_price=500&max_price=1000">₹500 - ₹1000</a>
-                                <a href="/vastra/browse.php?min_price=1000&max_price=2000">₹1000 - ₹2000</a>
-                                <a href="/vastra/browse.php?min_price=2000&max_price=4000">₹2000 - ₹4000</a>
-                                <a href="/vastra/browse.php?min_price=4000">Above ₹4000</a>
-                            </div>
-                        </div>
-                        <div class="luxury-col">
-                            <div class="luxury-col-header">
-                                <span class="luxury-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.7 6.6L22 9.2l-5.2 4.6L18.5 21 12 17.1 5.5 21l1.7-7.2L2 9.2l7.3-.6z"/></svg></span>
-                                <h4>Collections</h4>
-                            </div>
-                            <div class="luxury-links">
-                                <a href="/vastra/browse.php?badge=Premium">Premium</a>
-                                <a href="/vastra/browse.php?badge=Popular">Most Popular</a>
-                                <a href="/vastra/browse.php?badge=New">New Arrivals</a>
-                                <a href="/vastra/browse.php?occasion=Wedding&badge=Premium">Bridal</a>
-                                <a href="/vastra/browse.php?occasion=Festival">Festival Special</a>
-                            </div>
+<!-- ── NAVBAR ── -->
+<div class="vastra-nav-shell" id="vastraNavShell">
+
+    <!-- Announcement -->
+    <div class="vastra-announce">
+        Free doorstep delivery on rentals above ₹999 — <a href="<?= url("browse.php?badge=New") ?>">Explore New Arrivals</a>
+    </div>
+
+    <!-- Main Bar -->
+    <nav class="vastra-bar" role="navigation" aria-label="Main navigation">
+
+        <!-- Logo -->
+        <a href="<?= url("index.php") ?>" class="vastra-logo" aria-label="VASTRA Home">
+            <span class="vastra-logo-wordmark">VASTRA<sup>™</sup></span>
+            <span class="vastra-logo-sub">Rent the Tradition</span>
+        </a>
+
+        <!-- Center Nav -->
+        <div class="vastra-nav-links">
+
+            <!-- Dropdown: Collections -->
+            <div class="vn-dropdown">
+                <button aria-haspopup="true" aria-expanded="false">
+                    Collections
+                    <svg class="vn-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div class="vn-mega">
+                    <div class="vn-mega-col">
+                        <div class="vn-mega-col-head">Occasion</div>
+                        <div class="vn-mega-links">
+                            <a href="<?= url("browse.php?occasion=Wedding") ?>">Wedding</a>
+                            <a href="<?= url("browse.php?occasion=Festival") ?>">Festival</a>
+                            <a href="<?= url("browse.php?occasion=Sangeet") ?>">Sangeet</a>
+                            <a href="<?= url("browse.php?occasion=Reception") ?>">Reception</a>
+                            <a href="<?= url("browse.php?occasion=Party") ?>">Party</a>
+                            <a href="<?= url("browse.php?occasion=Casual") ?>">Casual</a>
                         </div>
                     </div>
-                    <div class="luxury-footer">
-                        <a href="/vastra/browse.php?badge=New" class="luxury-offer">
-                            <span>LIMITED TIME OFFER</span>
-                            <span>Explore New Arrivals →</span>
+                    <div class="vn-mega-col">
+                        <div class="vn-mega-col-head">Fabric</div>
+                        <div class="vn-mega-links">
+                            <a href="<?= url("browse.php?fabric=Silk") ?>">Silk</a>
+                            <a href="<?= url("browse.php?fabric=Cotton") ?>">Cotton</a>
+                            <a href="<?= url("browse.php?fabric=Georgette") ?>">Georgette</a>
+                            <a href="<?= url("browse.php?fabric=Chanderi") ?>">Chanderi</a>
+                            <a href="<?= url("browse.php?fabric=Banarasi") ?>">Banarasi</a>
+                            <a href="<?= url("browse.php?fabric=Kanjivaram") ?>">Kanjivaram</a>
+                        </div>
+                    </div>
+                    <div class="vn-mega-col">
+                        <div class="vn-mega-col-head">Budget / Day</div>
+                        <div class="vn-mega-links">
+                            <a href="<?= url("browse.php?min_price=0&max_price=500") ?>">Under ₹500</a>
+                            <a href="<?= url("browse.php?min_price=500&max_price=1000") ?>">₹500 – ₹1000</a>
+                            <a href="<?= url("browse.php?min_price=1000&max_price=2000") ?>">₹1000 – ₹2000</a>
+                            <a href="<?= url("browse.php?min_price=2000&max_price=4000") ?>">₹2000 – ₹4000</a>
+                            <a href="<?= url("browse.php?min_price=4000") ?>">Above ₹4000</a>
+                        </div>
+                    </div>
+                    <div class="vn-mega-col">
+                        <div class="vn-mega-col-head">Curated</div>
+                        <div class="vn-mega-links">
+                            <a href="<?= url("browse.php?badge=Premium") ?>">Premium</a>
+                            <a href="<?= url("browse.php?badge=Popular") ?>">Most Popular</a>
+                            <a href="<?= url("browse.php?badge=New") ?>">New Arrivals</a>
+                            <a href="<?= url("browse.php?occasion=Wedding&badge=Premium") ?>">Bridal Edit</a>
+                            <a href="<?= url("browse.php?occasion=Festival") ?>">Festival Special</a>
+                        </div>
+                    </div>
+                    <div class="vn-mega-footer">
+                        <a href="<?= url("browse.php?badge=New") ?>" class="vn-mega-offer">
+                            <span class="vn-mega-offer-label">New Arrivals · Explore the Latest</span>
+                            <span class="vn-mega-offer-sub">View all →</span>
                         </a>
                     </div>
                 </div>
             </div>
-            <a href="/vastra/index.php" class="<?= isNavActive('index.php') ? 'active-nav' : '' ?>">Home</a>
-            <a href="/vastra/browse.php?occasion=Wedding" class="<?= isNavActive('browse.php','occasion','Wedding') ? 'active-nav' : '' ?>">Wedding</a>
-            <a href="/vastra/browse.php?occasion=Festival" class="<?= isNavActive('browse.php','occasion','Festival') ? 'active-nav' : '' ?>">Festival</a>
-            <a href="/vastra/browse.php?occasion=Sangeet" class="<?= isNavActive('browse.php','occasion','Sangeet') ? 'active-nav' : '' ?>">Sangeet</a>
-            <a href="/vastra/browse.php?fabric=Silk" class="<?= isNavActive('browse.php','fabric','Silk') ? 'active-nav' : '' ?>">Silk Collection</a>
-            <a href="/vastra/browse.php?badge=New" class="<?= isNavActive('browse.php','badge','New') ? 'active-nav' : '' ?>" style="color:#C53030;">New Arrivals</a>
+
+            <a href="<?= url("browse.php?occasion=Wedding") ?>" class="<?= isNavActive('browse.php','occasion','Wedding') ? 'vn-active' : '' ?>">Wedding</a>
+            <a href="<?= url("browse.php?occasion=Festival") ?>" class="<?= isNavActive('browse.php','occasion','Festival') ? 'vn-active' : '' ?>">Festival</a>
+            <a href="<?= url("browse.php?fabric=Silk") ?>" class="<?= isNavActive('browse.php','fabric','Silk') ? 'vn-active' : '' ?>">Silk</a>
+            <a href="<?= url("index.php") ?>" class="<?= isNavActive('index.php') ? 'vn-active' : '' ?>">Home</a>
+            <a href="<?= url("browse.php?badge=New") ?>" class="vn-new-tag <?= isNavActive('browse.php','badge','New') ? 'vn-active' : '' ?>">New</a>
             <?php if(isUserAdmin()): ?>
-                <a href="/vastra/admin/dashboard.php" class="admin-link">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z"/></svg>
-                    Admin
-                </a>
+                <a href="<?= url("admin/dashboard.php") ?>" style="color:#C9A84C; font-weight:600;">Admin</a>
             <?php endif; ?>
         </div>
-    </div>
+
+        <!-- Right Actions -->
+        <div class="vastra-nav-actions">
+            <!-- Search -->
+            <button class="vna-search-btn" id="vnaSearchBtn" aria-label="Open search">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            </button>
+
+            <?php if (isUserLoggedIn()): ?>
+                <!-- Wishlist -->
+                <a href="<?= url("wishlist.php") ?>" class="vna-icon" aria-label="Wishlist">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                    <?php if ($wishCount > 0): ?>
+                        <span class="vna-badge"><?= $wishCount ?></span>
+                    <?php endif; ?>
+                </a>
+                <!-- Cart -->
+                <a href="<?= url("cart.php") ?>" class="vna-icon" aria-label="My Bag">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+                    <?php if ($cartCount > 0): ?>
+                        <span class="vna-badge"><?= $cartCount ?></span>
+                    <?php endif; ?>
+                </a>
+
+                <div class="vna-divider"></div>
+
+                <!-- Account -->
+                <div class="vna-account" id="vnaAccount">
+                    <button class="vna-acct-btn" aria-label="My Account" aria-haspopup="true" aria-expanded="false">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </button>
+                    <div class="vna-acct-panel">
+                        <div class="vna-acct-head">
+                            <div class="vna-acct-name"><?= htmlspecialchars($_SESSION['name'] ?? 'My Account') ?></div>
+                            <div class="vna-acct-sub">Manage your rentals</div>
+                        </div>
+                        <div class="vna-acct-links">
+                            <a href="<?= url("my-account.php") ?>">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                My Account
+                            </a>
+                            <a href="<?= url("my-rentals.php") ?>">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                                My Rentals
+                            </a>
+                            <a href="<?= url("wishlist.php") ?>">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+                                Wishlist
+                                <?php if ($wishCount > 0): ?><span class="vna-count"><?= $wishCount ?></span><?php endif; ?>
+                            </a>
+                            <a href="<?= url("cart.php") ?>">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+                                My Bag
+                                <?php if ($cartCount > 0): ?><span class="vna-count"><?= $cartCount ?></span><?php endif; ?>
+                            </a>
+                            <?php if (isUserAdmin()): ?>
+                                <a href="<?= url("admin/dashboard.php") ?>" style="color:#C9A84C;">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                    Admin Panel
+                                </a>
+                            <?php endif; ?>
+                            <hr>
+                            <a href="<?= url("logout.php") ?>" class="logout">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C53030" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            <?php else: ?>
+                <a href="<?= url("login.php") ?>" class="vna-login">Login</a>
+                <a href="<?= url("register.php") ?>" class="vna-register">Register</a>
+            <?php endif; ?>
+
+            <!-- Hamburger -->
+            <button class="vna-hamburger" id="vnaHamburger" aria-label="Open menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+
+    </nav>
 </div>
 
-<!-- Mobile Drawer - Messages kept here for mobile users -->
-<div class="mobile-drawer" id="mobileDrawer">
-    <form action="/vastra/browse.php" method="GET" class="mobile-drawer-search">
-        <input type="text" name="search" placeholder="Search for sarees...">
-        <button type="submit" aria-label="Search">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-        </button>
-    </form>
-    <a href="/vastra/index.php">Home</a>
-    <a href="/vastra/browse.php">Browse</a>
-    <a href="/vastra/browse.php?occasion=Wedding">Wedding</a>
-    <a href="/vastra/browse.php?occasion=Festival">Festival</a>
-    <a href="/vastra/browse.php?occasion=Sangeet">Sangeet</a>
-    <a href="/vastra/browse.php?fabric=Silk">Silk Collection</a>
-    <a href="/vastra/browse.php?badge=New">New Arrivals</a>
-    <?php if(isUserLoggedIn()): ?>
-        <a href="/vastra/my-rentals.php">My Rentals</a>
-        <a href="/vastra/wishlist.php">Wishlist</a>
-        <a href="/vastra/cart.php">Cart</a>
-        <a href="/vastra/my-account.php">My Account</a>
-        <?php if(isUserAdmin()): ?>
-            <a href="/vastra/admin/dashboard.php" style="color:#C9A84C;">Admin Dashboard</a>
-        <?php endif; ?>
-        <a href="/vastra/logout.php" style="color:#C53030;">Logout</a>
+<!-- ── MOBILE BOTTOM NAVIGATION ── -->
+<nav class="vastra-bottom-nav" aria-label="Mobile navigation">
+
+    <!-- Home -->
+    <a href="<?= url('index.php') ?>" class="vbn-item <?= isNavActive('index.php') ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Home
+    </a>
+
+    <!-- Browse -->
+    <a href="<?= url('browse.php') ?>" class="vbn-item vbn-browse <?= isNavActive('browse.php') ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        Browse
+    </a>
+
+    <?php if (isUserLoggedIn()): ?>
+
+    <!-- Cart -->
+    <a href="<?= url('cart.php') ?>" class="vbn-item <?= isNavActive('cart.php') ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+        <?php if ($cartCount > 0): ?><span class="vbn-badge"><?= $cartCount ?></span><?php endif; ?>
+        Bag
+    </a>
+
+    <!-- Wishlist -->
+    <a href="<?= url('wishlist.php') ?>" class="vbn-item <?= isNavActive('wishlist.php') ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+        <?php if ($wishCount > 0): ?><span class="vbn-badge"><?= $wishCount ?></span><?php endif; ?>
+        Wishlist
+    </a>
+
+    <!-- Account -->
+    <a href="<?= url('my-account.php') ?>" class="vbn-item <?= isNavActive('my-account.php') ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Account
+    </a>
+
     <?php else: ?>
-        <a href="/vastra/login.php">Login</a>
-        <a href="/vastra/register.php">Register</a>
+
+    <!-- Login -->
+    <a href="<?= url('login.php') ?>" class="vbn-item <?= isNavActive('login.php') ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Login
+    </a>
+
+    <!-- Register -->
+    <a href="<?= url('register.php') ?>" class="vbn-item <?= isNavActive('register.php') ? 'active' : '' ?>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        Register
+    </a>
+
     <?php endif; ?>
-    <a href="/vastra/how-it-works.php">How it Works</a>
-    <a href="/vastra/faq.php">FAQ</a>
-    <a href="/vastra/contact.php">Contact</a>
-</div>
+
+</nav>
 
 <script>
-// Search category custom dropdown
-const catWrap   = document.getElementById('searchCatWrap');
-const catBtn    = document.getElementById('searchCatBtn');
-const catLabel  = document.getElementById('searchCatLabel');
-const catList   = document.getElementById('searchCatList');
-const catHidden = document.getElementById('searchCatHidden');
+(function () {
+    'use strict';
 
-if (catBtn && catList) {
-    catBtn.addEventListener('click', function(e) {
-        e.stopPropagation();
-        catWrap.classList.toggle('open');
+    // Scroll effect on navbar
+    const shell = document.getElementById('vastraNavShell');
+    if (shell) {
+        const onScroll = () => {
+            shell.classList.toggle('scrolled', window.scrollY > 20);
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
+
+    // ── SEARCH OVERLAY ──
+    const searchOverlay = document.getElementById('vastraSearchOverlay');
+    const searchBtn     = document.getElementById('vnaSearchBtn');
+    const vsoClose      = document.getElementById('vsoClose');
+    const vsoInput      = document.getElementById('vsoInput');
+
+    function openSearch() {
+        if (!searchOverlay) return;
+        searchOverlay.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => vsoInput && vsoInput.focus(), 100);
+    }
+    function closeSearch() {
+        if (!searchOverlay) return;
+        searchOverlay.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    searchBtn  && searchBtn.addEventListener('click', openSearch);
+    vsoClose   && vsoClose.addEventListener('click', closeSearch);
+    searchOverlay && searchOverlay.addEventListener('click', function(e) {
+        if (e.target === this) closeSearch();
     });
-    catList.querySelectorAll('a').forEach(function(item) {
-        item.addEventListener('click', function(e) {
-            e.preventDefault();
-            catList.querySelectorAll('a').forEach(a => a.classList.remove('active'));
-            this.classList.add('active');
-            const val = this.dataset.val;
-            catHidden.value = val;
-            catLabel.textContent = val || 'All';
-            catWrap.classList.remove('open');
+
+    // ── ACCOUNT DROPDOWN ──
+    const acctWrap = document.getElementById('vnaAccount');
+    const acctBtn  = acctWrap && acctWrap.querySelector('.vna-acct-btn');
+
+    if (acctWrap && acctBtn) {
+        acctBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const isOpen = acctWrap.classList.toggle('open');
+            this.setAttribute('aria-expanded', isOpen);
         });
-    });
-    document.addEventListener('click', function(e) {
-        if (!catWrap.contains(e.target)) catWrap.classList.remove('open');
-    });
-}
+        acctWrap.addEventListener('click', e => e.stopPropagation());
+        document.addEventListener('click', () => {
+            acctWrap.classList.remove('open');
+            acctBtn.setAttribute('aria-expanded', 'false');
+        });
+    }
 
-// Account dropdown — click to open/close
-const acctDropdown = document.querySelector('.account-dropdown');
-const acctIconBtn  = document.querySelector('.account-icon-btn');
-if (acctDropdown && acctIconBtn) {
-    acctIconBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        acctDropdown.classList.toggle('open');
-    });
-    // Click anywhere outside closes it
-    document.addEventListener('click', function(e) {
-        if (!acctDropdown.contains(e.target)) {
-            acctDropdown.classList.remove('open');
+    // ── MOBILE DRAWER ──
+    const hamburger     = document.getElementById('vnaHamburger');
+    const drawer        = document.getElementById('vastraMobileDrawer');
+    const drawerOverlay = document.getElementById('vastraDrawerOverlay');
+    const drawerClose   = document.getElementById('vmdClose');
+
+    function openDrawer() {
+        drawer        && drawer.classList.add('open');
+        drawerOverlay && drawerOverlay.classList.add('open');
+        hamburger     && hamburger.classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeDrawer() {
+        drawer        && drawer.classList.remove('open');
+        drawerOverlay && drawerOverlay.classList.remove('open');
+        hamburger     && hamburger.classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    hamburger     && hamburger.addEventListener('click', openDrawer);
+    drawerClose   && drawerClose.addEventListener('click', closeDrawer);
+    drawerOverlay && drawerOverlay.addEventListener('click', closeDrawer);
+    if (drawer) {
+        drawer.querySelectorAll('a').forEach(a => a.addEventListener('click', closeDrawer));
+    }
+
+    // ── ESCAPE KEY ──
+    document.addEventListener('keydown', function(e) {
+        if (e.key !== 'Escape') return;
+        closeSearch();
+        closeDrawer();
+        if (acctWrap) {
+            acctWrap.classList.remove('open');
+            acctBtn && acctBtn.setAttribute('aria-expanded', 'false');
         }
     });
-    // Escape key closes it
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') acctDropdown.classList.remove('open');
-    });
-}
-
-const drawer = document.getElementById('mobileDrawer');
-if (hamburger && drawer) {
-    hamburger.addEventListener('click', () => {
-        drawer.classList.toggle('open');
-        document.body.style.overflow = drawer.classList.contains('open') ? 'hidden' : '';
-    });
-}
-document.querySelectorAll('.mobile-drawer a').forEach(link => {
-    link.addEventListener('click', () => {
-        drawer.classList.remove('open');
-        document.body.style.overflow = '';
-    });
-});
+})();
 </script>

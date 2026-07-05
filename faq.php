@@ -1,7 +1,6 @@
 <?php
 require_once 'config/db.php';
 require_once 'includes/auth.php';
-requireLogin();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -9,7 +8,7 @@ requireLogin();
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FAQ — VASTRA™</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
@@ -237,7 +236,7 @@ requireLogin();
     
     <div class="cta">
         <p>Still have questions?</p>
-        <a href="/vastra/contact.php" class="btn">Contact Us →</a>
+        <a href="<?= url("contact.php") ?>" class="btn">Contact Us →</a>
     </div>
 </div>
 

@@ -1,0 +1,9 @@
+{
+  "Wedding":   ["Wedding", "Sangeet", "Reception"],
+  "Sangeet":   ["Sangeet", "Wedding", "Party"],
+  "Reception": ["Reception", "Wedding", "Party"],
+  "Festival":  ["Festival", "Pooja"],
+  "Pooja":     ["Pooja", "Festival"],
+  "Party":     ["Party", "Reception", "Sangeet", "Casual"],
+  "Casual":    ["Casual", "Party"]
+}

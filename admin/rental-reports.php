@@ -1,38 +1,93 @@
 <?php
 require_once '../config/db.php';
 require_once '../includes/auth.php';
+require_once '../includes/validation.php';
 requireAdmin();
 
-// Get date range filter
 $from_date = $_GET['from_date'] ?? date('Y-m-01');
-$to_date = $_GET['to_date'] ?? date('Y-m-t');
+$to_date   = $_GET['to_date'] ?? date('Y-m-t');
 
-// Get filtered rentals
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from_date)) {
+    $from_date = date('Y-m-01');
+}
+if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to_date)) {
+    $to_date = date('Y-m-t');
+}
+
+$fromDt = $from_date . ' 00:00:00';
+$toDt   = date('Y-m-d', strtotime($to_date . ' +1 day')) . ' 00:00:00';
+
+$page    = max(1, (int)($_GET['page'] ?? 1));
+$perPage = 50;
+$offset  = ($page - 1) * $perPage;
+
+if (isset($_GET['export'])) {
+    $stmt = $pdo->prepare("
+        SELECT r.*, u.name as user_name, u.email, s.name as saree_name
+        FROM rentals r
+        JOIN users u ON r.user_id = u.id
+        JOIN sarees s ON r.saree_id = s.id
+        WHERE r.created_at >= ? AND r.created_at < ?
+        ORDER BY r.created_at DESC
+    ");
+    $stmt->execute([$fromDt, $toDt]);
+    $exportRows = $stmt->fetchAll();
+
+    header('Content-Type: text/csv');
+    header('Content-Disposition: attachment; filename="rental-report-' . $from_date . '-to-' . $to_date . '.csv"');
+    $out = fopen('php://output', 'w');
+    fputcsv($out, ['ID', 'Customer', 'Email', 'Saree', 'From', 'To', 'Amount', 'Status', 'Booked On']);
+    foreach ($exportRows as $r) {
+        fputcsv($out, [
+            $r['id'], $r['user_name'], $r['email'], $r['saree_name'],
+            $r['rental_from'], $r['rental_to'], $r['total_amount'],
+            $r['status'], $r['created_at'],
+        ]);
+    }
+    fclose($out);
+    exit;
+}
+
+$countStmt = $pdo->prepare("SELECT COUNT(*) FROM rentals WHERE created_at >= ? AND created_at < ?");
+$countStmt->execute([$fromDt, $toDt]);
+$totalRentals = (int)$countStmt->fetchColumn();
+$totalPages   = max(1, (int)ceil($totalRentals / $perPage));
+
 $stmt = $pdo->prepare("
     SELECT r.*, u.name as user_name, u.email, s.name as saree_name, s.price_per_day
     FROM rentals r
     JOIN users u ON r.user_id = u.id
     JOIN sarees s ON r.saree_id = s.id
-    WHERE DATE(r.created_at) BETWEEN ? AND ?
+    WHERE r.created_at >= ? AND r.created_at < ?
     ORDER BY r.created_at DESC
+    LIMIT {$perPage} OFFSET {$offset}
 ");
-$stmt->execute([$from_date, $to_date]);
+$stmt->execute([$fromDt, $toDt]);
 $rentals = $stmt->fetchAll();
 
-// Calculate totals
-$totalRentals = count($rentals);
-$totalRevenue = array_sum(array_column($rentals, 'total_amount'));
-$pendingCount = count(array_filter($rentals, fn($r) => $r['status'] == 'pending'));
-$completedCount = count(array_filter($rentals, fn($r) => $r['status'] == 'completed'));
+$summaryStmt = $pdo->prepare("
+    SELECT
+        COUNT(*) AS total,
+        COALESCE(SUM(total_amount), 0) AS revenue,
+        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending_cnt,
+        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_cnt
+    FROM rentals
+    WHERE created_at >= ? AND created_at < ?
+");
+$summaryStmt->execute([$fromDt, $toDt]);
+$summary        = $summaryStmt->fetch();
+$totalRevenue   = (float)($summary['revenue'] ?? 0);
+$pendingCount   = (int)($summary['pending_cnt'] ?? 0);
+$completedCount = (int)($summary['completed_cnt'] ?? 0);
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>Rental Reports - VASTRA Admin</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/vastra/css/style.css">
+    <link rel="stylesheet" href="<?= url("css/style.css") ?>">
     <style>
         .filter-bar {
             background: white;
@@ -111,18 +166,18 @@ $completedCount = count(array_filter($rentals, fn($r) => $r['status'] == 'comple
 
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <a href="/vastra/admin/dashboard.php">📊 Dashboard</a>
-       <a href="/vastra/admin/contact-messages.php">✉️ Messages</a>
-        <a href="/vastra/admin/manage-products.php">🥻 Sarees</a>
-        <a href="/vastra/admin/add-product.php">➕ Add Saree</a>
-        <a href="/vastra/admin/orders.php">📦 Orders</a>
-        <a href="/vastra/admin/users.php">👥 Users</a>
-            <a href="/vastra/admin/calendar-view.php">📅 Calendar</a>
-        <a href="/vastra/admin/return-management.php">🔄 Returns</a>
-        <a href="/vastra/admin/rental-reports.php">📋 Reports</a>
-        <a href="/vastra/admin/coupons.php">🎟️ Coupons</a>
-        <a href="/vastra/admin/rental-reports.php" class="active">📋 Reports</a>
-        <a href="/vastra/index.php">🏠 View Site</a>
+        <a href="<?= url("admin/dashboard.php") ?>">📊 Dashboard</a>
+       <a href="<?= url("admin/contact-messages.php") ?>">✉️ Messages</a>
+        <a href="<?= url("admin/manage-products.php") ?>">🥻 Sarees</a>
+        <a href="<?= url("admin/add-product.php") ?>">➕ Add Saree</a>
+        <a href="<?= url("admin/orders.php") ?>">📦 Orders</a>
+        <a href="<?= url("admin/users.php") ?>">👥 Users</a>
+            <a href="<?= url("admin/calendar-view.php") ?>">📅 Calendar</a>
+        <a href="<?= url("admin/return-management.php") ?>">🔄 Returns</a>
+        <a href="<?= url("admin/rental-reports.php") ?>">📋 Reports</a>
+        <a href="<?= url("admin/coupons.php") ?>">🎟️ Coupons</a>
+        <a href="<?= url("admin/rental-reports.php") ?>" class="active">📋 Reports</a>
+        <a href="<?= url("index.php") ?>">🏠 View Site</a>
     </aside>
 
     <main class="admin-content">
@@ -133,11 +188,11 @@ $completedCount = count(array_filter($rentals, fn($r) => $r['status'] == 'comple
             <form method="GET" class="filter-form">
                 <div class="filter-group">
                     <label>From Date</label>
-                    <input type="date" name="from_date" value="<?= $from_date ?>">
+                    <input type="date" name="from_date" value="<?= htmlspecialchars($from_date) ?>">
                 </div>
                 <div class="filter-group">
                     <label>To Date</label>
-                    <input type="date" name="to_date" value="<?= $to_date ?>">
+                    <input type="date" name="to_date" value="<?= htmlspecialchars($to_date) ?>">
                 </div>
                 <button type="submit" class="btn-filter">Apply Filter</button>
                 <a href="?from_date=<?= date('Y-m-01') ?>&to_date=<?= date('Y-m-t') ?>" class="btn-filter" style="background:#999;">This Month</a>
@@ -166,7 +221,7 @@ $completedCount = count(array_filter($rentals, fn($r) => $r['status'] == 'comple
 
         <!-- Export Button -->
         <div style="text-align: right; margin-bottom: 20px;">
-            <a href="?export=1&from_date=<?= $from_date ?>&to_date=<?= $to_date ?>" class="btn-export">📥 Export to CSV</a>
+            <a href="?export=1&amp;from_date=<?= urlencode($from_date) ?>&amp;to_date=<?= urlencode($to_date) ?>" class="btn-export">📥 Export to CSV</a>
         </div>
 
         <!-- Reports Table -->
@@ -186,12 +241,12 @@ $completedCount = count(array_filter($rentals, fn($r) => $r['status'] == 'comple
                     </thead>
                     <tbody>
                         <?php if (empty($rentals)): ?>
-                            <tr><td colspan="7" style="text-align:center; padding:40px;">No rentals found for this period.</td><ee
+                            <tr><td colspan="7" style="text-align:center; padding:40px;">No rentals found for this period.</td></tr>
                         <?php else: ?>
                             <?php foreach ($rentals as $r): ?>
                                 <tr>
                                     <td>#<?= $r['id'] ?></td>
-                                    <td><?= htmlspecialchars($r['user_name']) ?> <br><small><?= $r['email'] ?></small></td>
+                                    <td><?= htmlspecialchars($r['user_name']) ?> <br><small><?= htmlspecialchars($r['email']) ?></small></td>
                                     <td><?= htmlspecialchars($r['saree_name']) ?></td>
                                     <td><?= date('d M Y', strtotime($r['rental_from'])) ?> → <?= date('d M Y', strtotime($r['rental_to'])) ?></td>
                                     <td>₹<?= number_format($r['total_amount']) ?></td>
@@ -204,6 +259,17 @@ $completedCount = count(array_filter($rentals, fn($r) => $r['status'] == 'comple
                 </table>
             </div>
         </div>
+
+        <?php if ($totalPages > 1): ?>
+        <div style="display:flex; gap:8px; justify-content:center; margin-top:20px; flex-wrap:wrap;">
+            <?php for ($p = 1; $p <= $totalPages; $p++): ?>
+                <a href="?from_date=<?= urlencode($from_date) ?>&amp;to_date=<?= urlencode($to_date) ?>&amp;page=<?= $p ?>"
+                   style="padding:8px 14px; border:1px solid #E8DCCC; border-radius:6px; text-decoration:none; color:<?= $p === $page ? '#fff' : '#333' ?>; background:<?= $p === $page ? '#6B1F2A' : '#fff' ?>;">
+                    <?= $p ?>
+                </a>
+            <?php endfor; ?>
+        </div>
+        <?php endif; ?>
     </main>
 </div>
 

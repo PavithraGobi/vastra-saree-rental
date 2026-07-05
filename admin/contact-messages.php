@@ -2,6 +2,7 @@
 require_once '../config/db.php';
 require_once '../includes/auth.php';
 require_once '../includes/csrf.php';
+require_once '../includes/validation.php';
 requireAdmin();
 
 // Mark as read
@@ -29,28 +30,29 @@ if (isset($_POST['send_reply'])) {
     csrfVerify(); // dies with 403 if token missing/invalid
 
     $message_id = (int)$_POST['message_id'];
-    $reply_text = trim($_POST['reply_text']);
-    $user_email = trim($_POST['user_email']);
-    $user_name = trim($_POST['user_name']);
-    
-    if ($reply_text) {
+    $reply_text = trim($_POST['reply_text'] ?? '');
+
+    if ($reply_text !== '') {
         $stmt = $pdo->prepare("SELECT * FROM contact_messages WHERE id = ?");
         $stmt->execute([$message_id]);
         $message = $stmt->fetch();
-        
+
         if ($message) {
-            $pdo->prepare("UPDATE contact_messages SET is_read = 1, is_replied = 1, reply_text = ?, reply_sent_at = NOW() WHERE id = ?")->execute([$reply_text, $message_id]);
-            
-            $to = $user_email;
-            $subject = "Re: " . $message['subject'];
+            $user_email = $message['email'];
+            $user_name  = $message['name'];
+
+            $pdo->prepare("UPDATE contact_messages SET is_read = 1, is_replied = 1, reply_text = ?, reply_sent_at = NOW() WHERE id = ?")
+                ->execute([$reply_text, $message_id]);
+
+            $subject = 'Re: ' . $message['subject'];
             $email_message = "
-Dear $user_name,
+Dear {$user_name},
 
 Thank you for contacting VASTRA.
 
 Here's our response to your query:
 ----------------------------------------
-$reply_text
+{$reply_text}
 ----------------------------------------
 
 For further assistance, please reply to this email or call us at +91 98765 43210.
@@ -60,8 +62,7 @@ VASTRA Support Team
 🪔 Rent the Tradition
 www.vastra.com
 ";
-            $headers = "From: support@vastra.com\r\nReply-To: support@vastra.com\r\n";
-            @mail($to, $subject, $email_message, $headers);
+            sendSecureMail($user_email, $subject, $email_message);
             
             header('Location: contact-messages.php?replied=1');
             exit;
@@ -87,9 +88,9 @@ $totalCount = count($messages);
 <head>
     <meta charset="UTF-8">
     <title>Contact Messages - VASTRA Admin</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/vastra/css/style.css">
+    <link rel="stylesheet" href="<?= url("css/style.css") ?>">
     <style>
         .stats-row {
             display: flex;
@@ -234,17 +235,17 @@ $totalCount = count($messages);
 
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <a href="/vastra/admin/dashboard.php">📊 Dashboard</a>
-        <a href="/vastra/admin/contact-messages.php" class="active">✉️ Messages</a>
-        <a href="/vastra/admin/manage-products.php">🥻 Sarees</a>
-        <a href="/vastra/admin/add-product.php">➕ Add Saree</a>
-        <a href="/vastra/admin/orders.php">📦 Orders</a>
-        <a href="/vastra/admin/users.php">👥 Users</a>
-        <a href="/vastra/admin/calendar-view.php">📅 Calendar</a>
-        <a href="/vastra/admin/return-management.php">🔄 Returns</a>
-        <a href="/vastra/admin/rental-reports.php">📋 Reports</a>
-        <a href="/vastra/admin/coupons.php">🎟️ Coupons</a>
-        <a href="/vastra/index.php">🏠 View Site</a>
+        <a href="<?= url("admin/dashboard.php") ?>">📊 Dashboard</a>
+        <a href="<?= url("admin/contact-messages.php") ?>" class="active">✉️ Messages</a>
+        <a href="<?= url("admin/manage-products.php") ?>">🥻 Sarees</a>
+        <a href="<?= url("admin/add-product.php") ?>">➕ Add Saree</a>
+        <a href="<?= url("admin/orders.php") ?>">📦 Orders</a>
+        <a href="<?= url("admin/users.php") ?>">👥 Users</a>
+        <a href="<?= url("admin/calendar-view.php") ?>">📅 Calendar</a>
+        <a href="<?= url("admin/return-management.php") ?>">🔄 Returns</a>
+        <a href="<?= url("admin/rental-reports.php") ?>">📋 Reports</a>
+        <a href="<?= url("admin/coupons.php") ?>">🎟️ Coupons</a>
+        <a href="<?= url("index.php") ?>">🏠 View Site</a>
     </aside>
 
     <main class="admin-content">
@@ -298,9 +299,7 @@ $totalCount = count($messages);
                     <div class="reply-box" id="replyBox-<?= $msg['id'] ?>">
                         <form method="POST">
                             <?php csrfField(); ?>
-                            <input type="hidden" name="message_id" value="<?= $msg['id'] ?>">
-                            <input type="hidden" name="user_email" value="<?= htmlspecialchars($msg['email']) ?>">
-                            <input type="hidden" name="user_name" value="<?= htmlspecialchars($msg['name']) ?>">
+                            <input type="hidden" name="message_id" value="<?= (int)$msg['id'] ?>">
                             <textarea name="reply_text" class="reply-textarea" rows="4" placeholder="Type your reply here..."></textarea>
                             <button type="submit" name="send_reply" class="btn-send">✉️ Send Reply via Email</button>
                         </form>

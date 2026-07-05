@@ -1,0 +1,46 @@
+# VASTRA™ — root .htaccess
+# Performance: gzip/deflate compression + cache headers for static assets.
+# See PERFORMANCE.md sections 3.5 and 3.6.
+
+# Security: block direct access to files that should never be served —
+# env/config secrets, git internals, raw SQL dumps, and project docs.
+# Without this, anyone deploying with this folder as the web root
+# (as the README instructs for XAMPP/WAMP) exposes DB credentials and
+# schema to anyone who requests the file directly by URL.
+<FilesMatch "\.(env|sql|md|log)$">
+    Require all denied
+</FilesMatch>
+<IfModule !mod_authz_core.c>
+    <FilesMatch "\.(env|sql|md|log)$">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
+
+RewriteEngine On
+RewriteRule "(^|/)\.git" - [F,L]
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript
+    AddOutputFilterByType DEFLATE application/javascript application/x-javascript
+    AddOutputFilterByType DEFLATE application/json application/xml text/xml
+    AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css                "access plus 1 month"
+    ExpiresByType application/javascript  "access plus 1 month"
+    ExpiresByType text/javascript         "access plus 1 month"
+    ExpiresByType image/jpeg              "access plus 1 month"
+    ExpiresByType image/png               "access plus 1 month"
+    ExpiresByType image/svg+xml           "access plus 1 month"
+    ExpiresByType image/webp              "access plus 1 month"
+    ExpiresByType image/x-icon            "access plus 1 year"
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|jpg|jpeg|png|svg|webp|ico)$">
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+</IfModule>

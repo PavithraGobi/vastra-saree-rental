@@ -1,5 +1,5 @@
 <!-- ========================================================= -->
-<!-- FOOTER - PROFESSIONAL MINIMAL DESIGN -->
+<!-- FOOTER - PREMIUM BROWN THEME WITH SOCIAL LINKS -->
 <!-- ========================================================= -->
 <footer class="site-footer">
     <div class="footer-container">
@@ -7,99 +7,73 @@
         <!-- Main Footer - 4 Columns -->
         <div class="footer-grid">
             
-            <!-- Column 1: Brand -->
-            <div class="footer-col">
+            <!-- Column 1: Brand + Social -->
+            <div class="footer-col brand-col">
                 <div class="footer-logo">
                     <span class="logo-text">VASTRA<sup>™</sup></span>
-                    <span class="logo-tag">RENT THE TRADITION</span>
+                    <span class="logo-tag">Rent the Tradition</span>
                 </div>
                 <p class="footer-desc">India's premium saree rental platform. Experience luxury without the price tag.</p>
                 <div class="social-links">
-                    <a href="#" class="social-icon" title="Facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg></a>
-                    <a href="#" class="social-icon" title="Instagram"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.27 2 8.94 2.01 7.87 2.06c-1.06.05-1.79.22-2.43.47-.66.26-1.22.6-1.77 1.15-.55.55-.89 1.11-1.15 1.77-.25.64-.42 1.37-.47 2.43C2.01 8.94 2 9.27 2 12s.01 3.06.06 4.12c.05 1.06.22 1.79.47 2.43.26.66.6 1.22 1.15 1.77.55.55 1.11.89 1.77 1.15.64.25 1.37.42 2.43.47C8.94 21.99 9.27 22 12 22s3.06-.01 4.12-.06c1.06-.05 1.79-.22 2.43-.47.66-.26 1.22-.6 1.77-1.15.55-.55.89-1.11 1.15-1.77.25-.64.42-1.37.47-2.43.05-1.06.06-1.39.06-4.12s-.01-3.06-.06-4.12c-.05-1.06-.22-1.79-.47-2.43-.26-.66-.6-1.22-1.15-1.77-.55-.55-1.11-.89-1.77-1.15-.64-.25-1.37-.42-2.43-.47C15.06 2.01 14.73 2 12 2zm0 1.8c2.67 0 2.99.01 4.04.06.97.04 1.5.2 1.85.34.46.18.79.39 1.14.74.35.35.56.68.74 1.14.14.35.3.88.34 1.85.05 1.05.06 1.37.06 4.04s-.01 2.99-.06 4.04c-.04.97-.2 1.5-.34 1.85-.18.46-.39.79-.74 1.14-.35.35-.68.56-1.14.74-.35.14-.88.3-1.85.34-1.05.05-1.37.06-4.04.06s-2.99-.01-4.04-.06c-.97-.04-1.5-.2-1.85-.34-.46-.18-.79-.39-1.14-.74-.35-.35-.56-.68-.74-1.14-.14-.35-.3-.88-.34-1.85C3.81 14.99 3.8 14.67 3.8 12s.01-2.99.06-4.04c.04-.97.2-1.5.34-1.85.18-.46.39-.79.74-1.14.35-.35.68-.56 1.14-.74.35-.14.88-.3 1.85-.34C8.01 3.81 8.33 3.8 11 3.8zm0 3.06a5.14 5.14 0 100 10.28 5.14 5.14 0 000-10.28zm0 8.48a3.34 3.34 0 110-6.68 3.34 3.34 0 010 6.68zm6.54-8.68a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"/></svg></a>
-                    <a href="#" class="social-icon" title="YouTube"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2s-.21-1.5-.86-2.16c-.82-.87-1.74-.87-2.16-.92C15.6 4 12 4 12 4h-.01s-3.6 0-6.58.12c-.42.05-1.34.05-2.16.92-.65.66-.86 2.16-.86 2.16S2.18 9 2.18 10.8v1.69c0 1.8.21 3.6.21 3.6s.21 1.5.86 2.16c.82.87 1.9.84 2.38.93C7.2 19.4 12 19.43 12 19.43s3.6-.01 6.58-.13c.42-.05 1.34-.05 2.16-.92.65-.66.86-2.16.86-2.16s.21-1.8.21-3.6v-1.69c0-1.8-.21-3.6-.21-3.6zM9.85 14.6V8.8l5.7 2.9-5.7 2.9z"/></svg></a>
+                    <a href="https://www.facebook.com/vastra" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="Facebook">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
+                    </a>
+                    <a href="https://www.instagram.com/vastra" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="Instagram">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.27 2 8.94 2.01 7.87 2.06c-1.06.05-1.79.22-2.43.47-.66.26-1.22.6-1.77 1.15-.55.55-.89 1.11-1.15 1.77-.25.64-.42 1.37-.47 2.43C2.01 8.94 2 9.27 2 12s.01 3.06.06 4.12c.05 1.06.22 1.79.47 2.43.26.66.6 1.22 1.15 1.77.55.55 1.11.89 1.77 1.15.64.25 1.37.42 2.43.47C8.94 21.99 9.27 22 12 22s3.06-.01 4.12-.06c1.06-.05 1.79-.22 2.43-.47.66-.26 1.22-.6 1.77-1.15.55-.55.89-1.11 1.15-1.77.25-.64.42-1.37.47-2.43.05-1.06.06-1.39.06-4.12s-.01-3.06-.06-4.12c-.05-1.06-.22-1.79-.47-2.43-.26-.66-.6-1.22-1.15-1.77-.55-.55-1.11-.89-1.77-1.15-.64-.25-1.37-.42-2.43-.47C15.06 2.01 14.73 2 12 2zm0 1.8c2.67 0 2.99.01 4.04.06.97.04 1.5.2 1.85.34.46.18.79.39 1.14.74.35.35.56.68.74 1.14.14.35.3.88.34 1.85.05 1.05.06 1.37.06 4.04s-.01 2.99-.06 4.04c-.04.97-.2 1.5-.34 1.85-.18.46-.39.79-.74 1.14-.35.35-.68.56-1.14.74-.35.14-.88.3-1.85.34-1.05.05-1.37.06-4.04.06s-2.99-.01-4.04-.06c-.97-.04-1.5-.2-1.85-.34-.46-.18-.79-.39-1.14-.74-.35-.35-.56-.68-.74-1.14-.14-.35-.3-.88-.34-1.85C3.81 14.99 3.8 14.67 3.8 12s.01-2.99.06-4.04c.04-.97.2-1.5.34-1.85.18-.46.39-.79.74-1.14.35-.35.68-.56 1.14-.74.35-.14.88-.3 1.85-.34C8.01 3.81 8.33 3.8 11 3.8zm0 3.06a5.14 5.14 0 100 10.28 5.14 5.14 0 000-10.28zm0 8.48a3.34 3.34 0 110-6.68 3.34 3.34 0 010 6.68zm6.54-8.68a1.2 1.2 0 11-2.4 0 1.2 1.2 0 012.4 0z"/></svg>
+                    </a>
+                    <a href="https://www.youtube.com/@vastra" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="YouTube">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2s-.21-1.5-.86-2.16c-.82-.87-1.74-.87-2.16-.92C15.6 4 12 4 12 4h-.01s-3.6 0-6.58.12c-.42.05-1.34.05-2.16.92-.65.66-.86 2.16-.86 2.16S2.18 9 2.18 10.8v1.69c0 1.8.21 3.6.21 3.6s.21 1.5.86 2.16c.82.87 1.9.84 2.38.93C7.2 19.4 12 19.43 12 19.43s3.6-.01 6.58-.13c.42-.05 1.34-.05 2.16-.92.65-.66.86-2.16.86-2.16s.21-1.8.21-3.6v-1.69c0-1.8-.21-3.6-.21-3.6zM9.85 14.6V8.8l5.7 2.9-5.7 2.9z"/></svg>
+                    </a>
+                    <a href="https://twitter.com/vastra" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="Twitter">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    </a>
+                    <a href="https://in.pinterest.com/vastra" target="_blank" rel="noopener noreferrer" class="social-icon" aria-label="Pinterest">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12c0 4.28 2.73 7.93 6.6 9.25-.09-.79-.18-2 .04-2.86.2-.79 1.3-5.5 1.3-5.5s-.33-.66-.33-1.64c0-1.54.89-2.69 2.01-2.69.95 0 1.41.71 1.41 1.56 0 .95-.61 2.38-.92 3.7-.26 1.1.56 2 1.66 2 1.99 0 3.52-2.1 3.52-5.12 0-2.68-1.92-4.56-4.67-4.56-3.18 0-5.05 2.38-5.05 4.84 0 .96.37 1.99.83 2.55.09.11.11.21.08.32-.08.35-.27 1.1-.31 1.25-.05.19-.17.24-.39.14-1.47-.68-2.38-2.82-2.38-4.54 0-3.7 2.69-7.09 7.74-7.09 4.06 0 7.22 2.89 7.22 6.76 0 4.03-2.54 7.28-6.07 7.28-1.18 0-2.29-.62-2.67-1.34 0 0-.58 2.23-.72 2.78-.26.99-.96 2.22-1.43 2.97.68.21 1.41.32 2.16.32 5.52 0 10-4.48 10-10S17.52 2 12 2z"/></svg>
+                    </a>
                 </div>
             </div>
             
-            <!-- Column 2: Quick Links -->
+            <!-- Column 2: Shop -->
             <div class="footer-col">
-                <h4>Quick Links</h4>
+                <h4>Shop</h4>
                 <ul>
-                    <li><a href="/vastra/index.php">Home</a></li>
-                    <li><a href="/vastra/browse.php">Browse Sarees</a></li>
-                    <li><a href="/vastra/how-it-works.php">How It Works</a></li>
-                    <li><a href="/vastra/faq.php">FAQ</a></li>
-                    <li><a href="/vastra/contact.php">Contact</a></li>
-                    <li><a href="/vastra/about.php">About Us</a></li>
+                    <li><a href="<?= url("browse.php?occasion=Wedding") ?>">Wedding</a></li>
+                    <li><a href="<?= url("browse.php?occasion=Festival") ?>">Festival</a></li>
+                    <li><a href="<?= url("browse.php?occasion=Party") ?>">Party</a></li>
+                    <li><a href="<?= url("browse.php") ?>">All Products</a></li>
                 </ul>
             </div>
             
-            <!-- Column 3: Shop by Occasion -->
+            <!-- Column 3: Help -->
             <div class="footer-col">
-                <h4>Shop by Occasion</h4>
+                <h4>Help</h4>
                 <ul>
-                    <li><a href="/vastra/browse.php?occasion=Wedding">Wedding</a></li>
-                    <li><a href="/vastra/browse.php?occasion=Festival">Festival</a></li>
-                    <li><a href="/vastra/browse.php?occasion=Party">Party</a></li>
-                    <li><a href="/vastra/browse.php?occasion=Reception">Reception</a></li>
-                    <li><a href="/vastra/browse.php?occasion=Casual">Casual</a></li>
-                    <li><a href="/vastra/browse.php?occasion=Sangeet">Sangeet</a></li>
+                    <li><a href="<?= url("how-it-works.php") ?>">How It Works</a></li>
+                    <li><a href="<?= url("faq.php") ?>">FAQ</a></li>
+                    <li><a href="<?= url("returns-policy.php") ?>">Shipping</a></li>
+                    <li><a href="<?= url("returns-policy.php") ?>">Returns</a></li>
                 </ul>
             </div>
             
-            <!-- Column 4: Contact -->
-            <div class="footer-col">
-                <h4>Support</h4>
-                <ul class="contact-list">
-                    <li><svg class="contact-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg> <a href="tel:+919876543210">+91 98765 43210</a></li>
-                    <li><svg class="contact-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg> <a href="mailto:support@vastra.com">support@vastra.com</a></li>
-                    <li><svg class="contact-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm.5 5H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg> Mon-Sat: 10AM - 7PM</li>
-                    <li><svg class="contact-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1112 6.5a2.5 2.5 0 010 5z"/></svg> Chennai, India</li>
-                </ul>
+            <!-- Column 4: Newsletter -->
+            <div class="footer-col contact-col">
+                <h4>Stay in Touch</h4>
+                <p class="newsletter-text">Subscribe for new arrivals &amp; festive drops.</p>
+                <form class="newsletter-form" action="<?= url("newsletter.php") ?>" method="POST">
+                    <input type="email" name="email" placeholder="Your email" required>
+                    <button type="submit">Join</button>
+                </form>
             </div>
-        </div>
-        
-        <!-- Service Icons Row -->
-        <div class="services-row">
-            <div class="service-item">
-                <svg class="service-icon-svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zM18 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
-                <div class="service-text">
-                    <h4>Free Delivery</h4>
-                    <p>On all rentals across India</p>
-                </div>
-            </div>
-            <div class="service-item">
-                <svg class="service-icon-svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-                <div class="service-text">
-                    <h4>100% Refundable Deposit</h4>
-                    <p>Full deposit refund after return</p>
-                </div>
-            </div>
-            <div class="service-item">
-                <svg class="service-icon-svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
-                <div class="service-text">
-                    <h4>Premium Quality</h4>
-                    <p>Dry-cleaned & inspected</p>
-                </div>
-            </div>
-            <div class="service-item">
-                <svg class="service-icon-svg" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
-                <div class="service-text">
-                    <h4>24/7 Support</h4>
-                    <p>WhatsApp & call support</p>
-                </div>
-            </div>
+            
         </div>
         
         <!-- Copyright Row -->
-        <div class="copyright-row">
-            <div class="copyright-text">
-                © <?= date('Y') ?> VASTRA™. All rights reserved.
+        <div class="bottom-bar">
+            <div class="copyright">
+                © <?= date('Y') ?> <strong>VASTRA™</strong> · Rent the Tradition
             </div>
-            <div class="payment-icons">
-                <span>UPI</span>
-                <span>Cards</span>
-                <span>COD</span>
+            <div class="crafted">
+                Crafted with love in India
             </div>
         </div>
         
@@ -107,59 +81,63 @@
 </footer>
 
 <style>
+/* ── Footer Styles - Premium Brown Theme ── */
 .site-footer {
-    background: var(--charcoal);
-    color: var(--white);
-    padding: 48px 5% 24px;
+    background: #2C1215;
+    color: #FFFFFF;
+    padding: 48px 5% 0;
     margin-top: 0;
+    border-top: 3px solid #C9A84C;
 }
 
 .footer-container {
-    max-width: 1200px;
+    max-width: 1280px;
     margin: 0 auto;
 }
 
-/* Footer Grid */
+/* ── Footer Grid ── */
 .footer-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: 2fr 1fr 1fr 1.5fr;
     gap: 40px;
-    padding-bottom: 40px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    padding-bottom: 32px;
+    border-bottom: 1px solid rgba(201,168,76,0.12);
 }
 
-/* Footer Columns */
-.footer-logo {
-    margin-bottom: 16px;
+/* ── Brand Column ── */
+.brand-col .footer-logo {
+    margin-bottom: 12px;
 }
-.footer-logo .logo-text {
+.brand-col .logo-text {
     font-family: 'Playfair Display', serif;
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     font-weight: 700;
-    color: var(--gold);
+    color: #C9A84C;
     letter-spacing: 2px;
 }
-.footer-logo .logo-tag {
-    font-size: 0.6rem;
-    color: rgba(255,255,255,0.4);
-    letter-spacing: 2px;
+.brand-col .logo-tag {
+    font-size: 0.55rem;
+    color: rgba(255,255,255,0.3);
+    letter-spacing: 3px;
+    text-transform: uppercase;
     display: block;
-    margin-top: 4px;
+    margin-top: 2px;
 }
-.footer-desc {
-    color: rgba(255,255,255,0.5);
-    font-size: 0.8rem;
-    line-height: 1.6;
-    margin-bottom: 20px;
+.brand-col .footer-desc {
+    color: rgba(255,255,255,0.45);
+    font-size: 0.82rem;
+    line-height: 1.7;
+    max-width: 280px;
 }
 
-/* Social Links */
+/* ── Social Links ── */
 .social-links {
     display: flex;
-    gap: 12px;
+    gap: 6px;
+    margin-top: 14px;
 }
 .social-icon {
-    color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.4);
     text-decoration: none;
     display: inline-flex;
     align-items: center;
@@ -167,140 +145,189 @@
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    background: rgba(255,255,255,0.06);
-    transition: all 0.2s;
+    background: rgba(201,168,76,0.06);
+    transition: all 0.25s ease;
+    border: 1px solid rgba(201,168,76,0.1);
 }
 .social-icon:hover {
-    color: var(--charcoal);
-    background: var(--gold);
+    color: #2C1215;
+    background: #C9A84C;
+    border-color: #C9A84C;
+    transform: translateY(-2px);
 }
 
-.contact-icon {
-    vertical-align: -2px;
-    margin-right: 4px;
-    opacity: 0.6;
-}
-
-/* Column Headers */
+/* ── Column Headers ── */
 .footer-col h4 {
     font-family: 'Playfair Display', serif;
-    font-size: 0.9rem;
-    color: var(--gold);
-    margin-bottom: 20px;
+    font-size: 0.85rem;
+    color: #C9A84C;
+    margin-bottom: 14px;
     letter-spacing: 1px;
 }
 
-/* Footer Lists */
+/* ── Footer Lists ── */
 .footer-col ul {
     list-style: none;
     padding: 0;
+    margin: 0;
 }
 .footer-col ul li {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
 }
 .footer-col ul li a {
-    color: rgba(255,255,255,0.5);
+    color: rgba(255,255,255,0.4);
     text-decoration: none;
     font-size: 0.8rem;
-    transition: color 0.2s;
+    transition: color 0.2s ease;
 }
 .footer-col ul li a:hover {
-    color: var(--gold);
+    color: #C9A84C;
 }
 
-/* Contact List */
-.contact-list li {
-    color: rgba(255,255,255,0.5);
+/* ── Newsletter ── */
+.newsletter-text {
     font-size: 0.8rem;
-    margin-bottom: 10px;
-}
-.contact-list li a {
-    color: rgba(255,255,255,0.5);
-    text-decoration: none;
-}
-.contact-list li a:hover {
-    color: var(--gold);
-}
-
-/* Services Row */
-.services-row {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 30px;
-    padding: 40px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-}
-.service-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-.service-icon-svg {
-    color: var(--gold);
-    flex-shrink: 0;
-}
-.service-text h4 {
-    font-family: 'Playfair Display', serif;
-    font-size: 0.8rem;
-    color: var(--gold);
-    margin-bottom: 4px;
-}
-.service-text p {
-    font-size: 0.65rem;
     color: rgba(255,255,255,0.4);
+    margin-bottom: 12px;
+    line-height: 1.6;
+}
+.newsletter-form {
+    display: flex;
+    gap: 4px;
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.newsletter-form input {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    outline: none;
+}
+.newsletter-form input::placeholder {
+    color: rgba(255,255,255,0.25);
+}
+.newsletter-form button {
+    padding: 8px 16px;
+    background: #C9A84C;
+    color: #2C1215;
+    border: none;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.newsletter-form button:hover {
+    background: #D4B85C;
 }
 
-/* Copyright Row */
-.copyright-row {
+/* ── Bottom Bar ── */
+.bottom-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
-    padding: 24px 0 0;
+    gap: 12px;
+    padding: 20px 0 24px;
 }
-.copyright-text {
+.copyright {
     font-size: 0.7rem;
     color: rgba(255,255,255,0.3);
 }
-.payment-icons {
-    display: flex;
-    gap: 12px;
+.copyright strong {
+    color: #C9A84C;
 }
-.payment-icons span {
-    background: rgba(255,255,255,0.05);
-    padding: 4px 12px;
-    border-radius: 4px;
-    font-size: 0.65rem;
-    color: rgba(255,255,255,0.5);
+.crafted {
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.2);
+    font-style: italic;
 }
 
-/* Responsive */
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+    .footer-grid {
+        grid-template-columns: 1.5fr 1fr 1fr 1fr;
+        gap: 30px;
+    }
+}
+
 @media (max-width: 900px) {
     .footer-grid {
         grid-template-columns: repeat(2, 1fr);
-        gap: 30px;
+        gap: 28px;
     }
-    .services-row {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 20px;
+    .brand-col {
+        grid-column: span 2;
+    }
+    .brand-col .footer-desc {
+        max-width: 100%;
     }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
     .footer-grid {
-        grid-template-columns: 1fr;
-        gap: 30px;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
     }
-    .services-row {
-        grid-template-columns: 1fr;
+    .brand-col {
+        grid-column: span 2;
     }
-    .copyright-row {
+    .contact-col {
+        grid-column: span 2;
+    }
+    .bottom-bar {
         flex-direction: column;
         text-align: center;
+        gap: 6px;
     }
-    .service-item {
+}
+
+@media (max-width: 480px) {
+    .footer-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    .brand-col {
+        grid-column: span 1;
+    }
+    .contact-col {
+        grid-column: span 1;
+    }
+    .social-links {
         justify-content: center;
+    }
+    .newsletter-form {
+        flex-direction: column;
+        border: none;
+        gap: 6px;
+    }
+    .newsletter-form input {
+        border: 1px solid rgba(201,168,76,0.15);
+        border-radius: 4px;
+        padding: 10px 12px;
+    }
+    .newsletter-form button {
+        width: 100%;
+        padding: 10px;
+        border-radius: 4px;
+    }
+    .bottom-bar {
+        padding: 16px 0 20px;
     }
 }
 </style>
+
+<?php
+// ── AI saree search assistant widget (new, additive) ──────────────────────
+// Renders a floating chat bubble on every page that includes this footer.
+// See includes/ai_chat_widget.php for details. Wrapped in file_exists() so
+// a missing file can never break this footer for the rest of the app.
+$aiChatWidgetPath = __DIR__ . '/ai_chat_widget.php';
+if (file_exists($aiChatWidgetPath)) {
+    include $aiChatWidgetPath;
+}
+?>

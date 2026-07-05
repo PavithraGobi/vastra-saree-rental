@@ -1,16 +1,14 @@
 <?php
 // /vastra/includes/csrf.php
-// Drop this into any page that has a <form>. Works with PHP sessions.
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
 /**
- * Call this where you build the form (top of the PHP file is fine).
- * Generates a token once per session and reuses it.
+ * Generate or retrieve CSRF token
  */
-function csrfToken() {
+function csrfToken(): string {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
     }
@@ -18,53 +16,96 @@ function csrfToken() {
 }
 
 /**
- * Echo this inside every <form> you want protected:
- * <?php csrfField(); ?>
+ * Output CSRF hidden input field
  */
-function csrfField() {
-    echo '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrfToken()) . '">';
+function csrfField(): void {
+    echo '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
 /**
- * Call this at the very top of the form-handling code (before touching $_POST data).
- * Stops execution with a 403 if the token is missing or wrong.
+ * Verify CSRF token from POST request - dies on failure
  */
-function csrfVerify() {
+function csrfVerify(): void {
     $submitted = $_POST['csrf_token'] ?? '';
-    $expected = $_SESSION['csrf_token'] ?? '';
+    $expected  = $_SESSION['csrf_token'] ?? '';
 
-    if (empty($submitted) || empty($expected) || !hash_equals($expected, $submitted)) {
+    if ($submitted === '' || $expected === '' || !hash_equals($expected, $submitted)) {
         http_response_code(403);
         die('Invalid request. Please refresh the page and try again.');
     }
 }
 
 /**
- * Same check as csrfVerify() but for token-protected links (GET requests),
- * e.g. delete links: <a href="?delete=5&csrf_token=...">
- * Use csrfTokenQS() below to build the link.
+ * Verify CSRF token - returns true/false (for custom handling)
  */
-function csrfVerifyGet() {
+function verifyCsrfToken($token): bool {
+    $expected = $_SESSION['csrf_token'] ?? '';
+    if ($token === '' || $expected === '') {
+        return false;
+    }
+    return hash_equals($expected, $token);
+}
+
+/**
+ * Verify CSRF token from GET request - dies on failure
+ */
+function csrfVerifyGet(): void {
     $submitted = $_GET['csrf_token'] ?? '';
-    $expected = $_SESSION['csrf_token'] ?? '';
+    $expected  = $_SESSION['csrf_token'] ?? '';
 
-    if (empty($submitted) || empty($expected) || !hash_equals($expected, $submitted)) {
+    if ($submitted === '' || $expected === '' || !hash_equals($expected, $submitted)) {
         http_response_code(403);
         die('Invalid request. Please refresh the page and try again.');
     }
 }
 
 /**
- * Returns "csrf_token=xxxx" for appending to a link's query string.
- * Usage: <a href="?delete=5&<?= csrfTokenQS() ?>">Delete</a>
+ * Verify CSRF token from AJAX header - dies on failure
  */
-function csrfTokenQS() {
+function csrfVerifyAjax(): void {
+    $submitted = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    $expected  = $_SESSION['csrf_token'] ?? '';
+
+    if ($submitted === '' || $expected === '' || !hash_equals($expected, $submitted)) {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        die(json_encode(['success' => false, 'message' => 'Invalid CSRF token. Please refresh the page.']));
+    }
+}
+
+/**
+ * Get CSRF token as query string parameter
+ */
+function csrfTokenQS(): string {
     return 'csrf_token=' . urlencode(csrfToken());
 }
 
 /**
- * Alias of csrfTokenQS() — same output, kept for files that call this name.
+ * Alias for csrfTokenQS()
  */
-function csrfQueryParam() {
+function csrfQueryParam(): string {
     return csrfTokenQS();
 }
+
+/**
+ * Output CSRF token as JavaScript variable
+ */
+function csrfScriptVar(): void {
+    echo '<script>window.CSRF_TOKEN=' . json_encode(csrfToken(), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
+}
+
+/**
+ * Get CSRF token for AJAX (returns as string)
+ */
+function csrfAjaxToken(): string {
+    return csrfToken();
+}
+
+/**
+ * Regenerate CSRF token (use after login, password change, etc.)
+ */
+function csrfRegenerate(): string {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf_token'];
+}
+?>

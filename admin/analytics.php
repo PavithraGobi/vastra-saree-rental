@@ -68,9 +68,9 @@ foreach ($monthlyData as $d) {
 <head>
     <meta charset="UTF-8">
     <title>Analytics - VASTRA Admin</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/vastra/css/style.css">
+    <link rel="stylesheet" href="<?= url("css/style.css") ?>">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         .stats-grid {
@@ -141,18 +141,18 @@ foreach ($monthlyData as $d) {
 
 <div class="admin-layout">
     <aside class="admin-sidebar">
-        <a href="/vastra/admin/dashboard.php">📊 Dashboard</a>
-        <a href="/vastra/admin/contact-messages.php">✉️ Messages</a>
-        <a href="/vastra/admin/manage-products.php">🥻 Sarees</a>
-        <a href="/vastra/admin/add-product.php">➕ Add Saree</a>
-        <a href="/vastra/admin/orders.php">📦 Orders</a>
-        <a href="/vastra/admin/users.php">👥 Users</a>
-            <a href="/vastra/admin/calendar-view.php">📅 Calendar</a>
-        <a href="/vastra/admin/return-management.php">🔄 Returns</a>
-        <a href="/vastra/admin/rental-reports.php">📋 Reports</a>
-        <a href="/vastra/admin/coupons.php">🎟️ Coupons</a>
-        <a href="/vastra/admin/analytics.php" class="active">📈 Analytics</a>
-        <a href="/vastra/index.php">🏠 View Site</a>
+        <a href="<?= url("admin/dashboard.php") ?>">📊 Dashboard</a>
+        <a href="<?= url("admin/contact-messages.php") ?>">✉️ Messages</a>
+        <a href="<?= url("admin/manage-products.php") ?>">🥻 Sarees</a>
+        <a href="<?= url("admin/add-product.php") ?>">➕ Add Saree</a>
+        <a href="<?= url("admin/orders.php") ?>">📦 Orders</a>
+        <a href="<?= url("admin/users.php") ?>">👥 Users</a>
+            <a href="<?= url("admin/calendar-view.php") ?>">📅 Calendar</a>
+        <a href="<?= url("admin/return-management.php") ?>">🔄 Returns</a>
+        <a href="<?= url("admin/rental-reports.php") ?>">📋 Reports</a>
+        <a href="<?= url("admin/coupons.php") ?>">🎟️ Coupons</a>
+        <a href="<?= url("admin/analytics.php") ?>" class="active">📈 Analytics</a>
+        <a href="<?= url("index.php") ?>">🏠 View Site</a>
     </aside>
 
     <main class="admin-content">

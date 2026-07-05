@@ -1,0 +1,26 @@
+{
+  "version": "v1",
+  "trained_at": "2026-06-30T10:54:01.198529+00:00",
+  "real_label_count": 17,
+  "bootstrap_label_count": 382,
+  "total_rows": 399,
+  "catalog_size": 57,
+  "test_set_size": 100,
+  "ndcg_at_5_content_only_baseline": 0.6882,
+  "ndcg_at_5_content_plus_model": 0.8002,
+  "feature_names": [
+    "occasion_match",
+    "price_tier_num",
+    "deposit_ratio",
+    "badge_score",
+    "avg_rating_norm",
+    "wishlist_count_norm"
+  ],
+  "model_type": "GradientBoostingRegressor",
+  "model_params": {
+    "n_estimators": 50,
+    "max_depth": 2,
+    "learning_rate": 0.1
+  },
+  "note": "Catalog has 57 sarees. Most labels are bootstrapped from documented domain rules (see dataset/bootstrap_rules.md), not real interaction data, when real_label_count is low relative to total_rows. Metrics should be read in that context, not as evidence of large-scale learned behavior."
+}

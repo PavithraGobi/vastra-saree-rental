@@ -1,0 +1,58 @@
+id,name,occasion,fabric,color,price_per_day,deposit_amount,badge,available
+1,Royal Red Banarasi Bridal Saree,Wedding,Banarasi,Red,999.00,5000.00,Premium,1
+2,Magenta Silk Sangeet Saree,Sangeet,Silk,Pink,549.00,2700.00,Popular,1
+4,Maroon Heritage Pooja Saree,Pooja,Cotton Silk,Maroon,349.00,1700.00,,1
+5,Slate Grey Reception Saree,Reception,Silk,Grey,649.00,3200.00,,1
+6,Forest Green Veiled Saree,Festival,Silk,Green,599.00,3000.00,,1
+7,Green & Gold Reception Saree,Reception,Silk,Green,799.00,4000.00,Premium,1
+9,Emerald Jewel Festival Saree,Festival,Silk,Green,499.00,2500.00,,1
+10,Gold & Green Temple Saree,Reception,Kanjivaram,Green,899.00,4500.00,,1
+12,Ruby Bridal Silk Saree,Wedding,Silk,Red,1049.00,5200.00,,1
+13,Jade Green Sangeet Saree,Sangeet,Silk,Green,479.00,2400.00,,1
+15,Olive Gold Festival Saree,Festival,Silk,Green,429.00,2100.00,,1
+18,Traditional Couple Wedding Saree,Wedding,Silk,Red,1299.00,6500.00,Premium,1
+19,Pallavaram Art Silk Saree,Reception,Patola,Black,344.00,4300.00,Popular,1
+23,Ruby Red Kanjivaram Saree,Wedding,Kanjivaram,Red,1299.00,6495.00,Premium,1
+25,Cherry Red Georgette Sangeet Saree,Sangeet,Georgette,Red,549.00,2745.00,Popular,1
+28,Scarlet Chiffon Casual Saree,Casual,Chiffon,Red,349.00,1745.00,,1
+29,Vibrant Vermillion Reception Saree,Reception,Crepe,Red,749.00,3745.00,New,1
+31,Tangerine Organza Bridal Saree,Wedding,Organza,Orange,999.00,4995.00,,1
+32,Sunset Orange Silk Festival Saree,Festival,Silk,Orange,499.00,2495.00,Popular,1
+36,Sunflower Yellow Banarasi Saree,Wedding,Banarasi,Yellow,1099.00,5495.00,Premium,1
+38,Lemon Chiffon Sangeet Saree,Sangeet,Chiffon,Yellow,479.00,2395.00,,1
+41,Emerald Green Banarasi Wedding Saree,Wedding,Banarasi,Green,1149.00,5745.00,Premium,1
+43,Mint Green Chiffon Sangeet Saree,Sangeet,Chiffon,Green,499.00,2495.00,New,1
+45,Olive Green Cotton Casual Saree,Casual,Cotton,Green,299.00,1495.00,,1
+46,Royal Blue Kanjivaram Wedding Saree,Wedding,Kanjivaram,Blue,1249.00,6245.00,Premium,1
+51,Blush Pink Net Bridal Saree,Wedding,Net,Pink,999.00,4995.00,Premium,1
+52,Fuchsia Silk Sangeet Saree,Sangeet,Silk,Pink,549.00,2745.00,,1
+56,Royal Purple Banarasi Wedding Saree,Wedding,Banarasi,Purple,1099.00,5495.00,Premium,1
+57,Lavender Silk Sangeet Saree,Sangeet,Silk,Purple,549.00,2745.00,,1
+59,Plum Chanderi Festival Saree,Festival,Chanderi,Purple,599.00,2995.00,,1
+68,Snow White Chiffon Pooja Saree,Pooja,Chiffon,White,379.00,1895.00,,1
+70,Sandy Beige Banarasi Reception Saree,Reception,Banarasi,Beige,749.00,3745.00,,1
+81,Sindoor Red Bridal Silk Saree,Wedding,Silk,Red,1399.00,6995.00,Premium,1
+82,Tangerine Organza Festival Saree,Wedding,Organza,Orange,999.00,4995.00,,1
+83,Autumn Amber Silk Festival Saree,Festival,Silk,Orange,499.00,2495.00,Popular,1
+85,Marigold Cotton Casual Saree,Casual,Cotton,Orange,299.00,1495.00,,1
+86,Amber Glow Sangeet Saree,Sangeet,Georgette,Orange,549.00,2745.00,New,1
+87,Burnt Orange Silk Reception Saree,Reception,Silk,Orange,749.00,3745.00,,1
+91,Emerald Garden Banarasi Saree,Wedding,Banarasi,Green,1149.00,5745.00,Premium,1
+92,Forest Green Silk Reception Saree,Reception,Silk,Green,749.00,3745.00,,1
+94,Emerald Silver Festival Saree,Festival,Georgette,Green,649.00,3245.00,,1
+96,Cobalt Blue Georgette Sangeet Saree,Sangeet,Georgette,Blue,549.00,2745.00,Popular,1
+99,Fuchsia Silk Garba Saree,Sangeet,Silk,Pink,549.00,2745.00,,1
+100,Rose Pink Georgette Reception Saree,Reception,Georgette,Pink,699.00,3495.00,New,1
+101,Baby Pink Chiffon Festival Saree,Festival,Chiffon,Pink,449.00,2245.00,,1
+102,Dusty Rose Silk Casual Saree,Casual,Silk,Pink,379.00,1895.00,,1
+105,Violet Georgette Reception Saree,Reception,Georgette,Purple,729.00,3645.00,Popular,1
+106,Aubergine Chanderi Festival Saree,Festival,Chanderi,Purple,599.00,2995.00,,1
+108,Antique Gold Tissue Sangeet Saree,Sangeet,Tissue,Gold,649.00,3245.00,,1
+109,Golden Silk Reception Saree,Reception,Silk,Gold,799.00,3995.00,New,1
+110,Onyx Black Designer Wedding Saree,Wedding,Silk,Black,1049.00,5245.00,Premium,1
+111,Jet Black Georgette Sangeet Saree,Sangeet,Georgette,Black,549.00,2745.00,,1
+112,Pearl White Kanjivaram Bridal Saree,Wedding,Kanjivaram,White,1249.00,6245.00,Premium,1
+114,Ivory Silk Reception Saree,Reception,Silk,White,849.00,4245.00,,1
+117,Festive Multicolor Silk Saree,Festival,Silk,Multicolor,649.00,3245.00,Popular,1
+118,Heritage Print Cotton Saree,Casual,Cotton,Multicolor,329.00,1645.00,,1
+120,Traditional Weave Multicolor Saree,Pooja,Silk,Multicolor,429.00,2145.00,,1

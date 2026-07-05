@@ -2,6 +2,7 @@
 require_once 'config/db.php';
 require_once 'includes/auth.php';
 require_once 'includes/csrf.php';
+require_once 'includes/validation.php';
 
 $success = '';
 $error = '';
@@ -32,13 +33,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->execute([$user_id, $name, $email, $subject, $message]);
             
             $success = 'Thank you! We will get back to you within 24 hours.';
-            
-            // Send email notification to admin
-            $to = "support@vastra.com";
-            $email_subject = "New Contact Message: $subject";
-            $email_message = "Name: $name\nEmail: $email\nUser ID: " . ($user_id ?? 'Guest') . "\n\nMessage:\n$message";
-            $headers = "From: $email\r\nReply-To: $email\r\n";
-            @mail($to, $email_subject, $email_message, $headers);
+
+            require_once 'config/app.php';
+            sendSecureMail(
+                SUPPORT_EMAIL,
+                'New Contact Message: ' . $subject,
+                "Name: {$name}\nEmail: {$email}\nUser ID: " . ($user_id ?? 'Guest') . "\n\nMessage:\n{$message}",
+                $email
+            );
             
             // Clear form after successful submission
             $_POST = [];
@@ -55,9 +57,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact Us — VASTRA™</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/vastra/css/style.css">
+    <link rel="stylesheet" href="<?= url("css/style.css") ?>">
     <style>
         * {
             margin: 0;
@@ -279,7 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             <?php if (!isset($_SESSION['user_id'])): ?>
             <div class="login-suggestion">
-                <p>🔐 <a href="/vastra/login.php">Login</a> to track your messages and get faster responses!</p>
+                <p>🔐 <a href="<?= url("login.php") ?>">Login</a> to track your messages and get faster responses!</p>
             </div>
             <?php endif; ?>
             

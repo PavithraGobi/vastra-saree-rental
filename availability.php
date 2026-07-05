@@ -5,7 +5,7 @@ requireLogin();
 
 $sareeId = (int)($_GET['id'] ?? 0);
 if (!$sareeId) {
-    header('Location: /vastra/browse.php');
+    header('Location: ' . url('browse.php'));
     exit;
 }
 
@@ -14,11 +14,11 @@ $stmt->execute([$sareeId]);
 $saree = $stmt->fetch();
 
 if (!$saree) {
-    header('Location: /vastra/browse.php');
+    header('Location: ' . url('browse.php'));
     exit;
 }
 
-$stmt = $pdo->prepare("SELECT rental_from, rental_to FROM rentals WHERE saree_id = ? AND status NOT IN ('cancelled','returned')");
+$stmt = $pdo->prepare("SELECT rental_from, rental_to FROM rentals WHERE saree_id = ? AND status NOT IN ('cancelled','completed')");
 $stmt->execute([$sareeId]);
 $bookings = $stmt->fetchAll();
 
@@ -33,7 +33,7 @@ foreach ($bookings as $b) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Availability — <?= htmlspecialchars($saree['name']) ?> — VASTRA™</title>
-    <link rel="icon" type="image/svg+xml" href="/vastra/assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="<?= asset("favicon.svg") ?>">
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -203,14 +203,14 @@ foreach ($bookings as $b) {
 
     <!-- Saree Header -->
     <div class="avail-header">
-        <?php $src = str_starts_with($saree['image'], 'http') ? $saree['image'] : '/vastra/uploads/sarees/' . $saree['image']; ?>
+        <?php $src = str_starts_with($saree['image'], 'http') ? $saree['image'] : url('uploads/sarees/') . $saree['image']; ?>
         <img src="<?= htmlspecialchars($src) ?>" alt="<?= htmlspecialchars($saree['name']) ?>" class="avail-saree-img" onerror="this.src='https://placehold.co/200x250/6B1F2A/C9A84C?text=VASTRA'">
         <div class="avail-saree-info">
             <div class="avail-saree-name"><?= htmlspecialchars($saree['name']) ?></div>
-            <div class="avail-saree-sub"><?= $saree['occasion'] ?> • <?= $saree['fabric'] ?> • <?= $saree['color'] ?></div>
+            <div class="avail-saree-sub"><?= htmlspecialchars($saree['occasion']) ?> • <?= htmlspecialchars($saree['fabric']) ?> • <?= htmlspecialchars($saree['color']) ?></div>
             <div class="avail-price">₹<?= number_format($saree['price_per_day']) ?>/day + ₹<?= number_format($saree['deposit_amount']) ?> deposit</div>
         </div>
-        <a href="/vastra/product.php?id=<?= $saree['id'] ?>" class="btn-back">← Back</a>
+        <a href="<?= url('product.php?id=' . ($saree['id'])) ?>" class="btn-back">← Back</a>
     </div>
 
     <!-- Legend -->
@@ -274,7 +274,8 @@ foreach ($bookings as $b) {
 
 <?php include 'includes/footer.php'; ?>
 <div id="toast"></div>
-<script src="/vastra/js/main.js"></script>
+<script>const SITE_URL = '<?= SITE_URL ?>';</script>
+<script src="<?= url('js/main.js') ?>"></script>
 <script>
 const SAREE_ID = <?= $saree['id'] ?>;
 const PRICE_PER_DAY = <?= $saree['price_per_day'] ?>;
@@ -367,10 +368,10 @@ function updateSelectedInfo() {
 function prevMonth() { currentMonth--; if (currentMonth < 0) { currentMonth = 11; currentYear--; } renderCalendar(); }
 function nextMonth() { currentMonth++; if (currentMonth > 11) { currentMonth = 0; currentYear++; } renderCalendar(); }
 function clearSelection() { selectedStart = null; selectedEnd = null; pickingEnd = false; document.getElementById('selectedInfo').classList.remove('show'); document.getElementById('bookNowBtn').disabled = true; document.getElementById('addCartBtn').disabled = true; renderCalendar(); }
-function proceedToBook() { if (selectedStart && selectedEnd) window.location.href = `/vastra/checkout.php?saree_id=${SAREE_ID}&from=${selectedStart}&to=${selectedEnd}`; }
+function proceedToBook() { if (selectedStart && selectedEnd) window.location.href = `<?= url('checkout.php') ?>?saree_id=${SAREE_ID}&from=${selectedStart}&to=${selectedEnd}`; }
 function addToCartFromCalendar() {
     if (!selectedStart || !selectedEnd) return;
-    fetch('/vastra/ajax/add-to-cart.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ saree_id: SAREE_ID, from: selectedStart, to: selectedEnd }) })
+    ajaxFetch('<?= url('ajax/add-to-cart.php') ?>', { method: 'POST', body: JSON.stringify({ saree_id: SAREE_ID, from: selectedStart, to: selectedEnd }) })
     .then(r => r.json()).then(data => { if (data.success) { showToast('Added to cart!'); updateCartCount(); } else showToast(data.message || 'Failed'); });
 }
 renderCalendar();
