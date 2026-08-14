@@ -6,3 +6,4 @@ joblib
 numpy
 mysql-connector-python
 pytest
+sentence-transformers

@@ -69,8 +69,10 @@ py -m pytest tests/ -v
 All tests should pass without touching your real database — they use
 mocked/fake data on purpose.
 
-## 7. Wire it into PHP (next session with Claude)
+## 7. PHP integration — already done ✅
 
-The file `includes/ml_recommender.php` is NOT yet copied into your actual
-`vastra/includes/` folder — that's the next step, alongside one small edit
-to `product.php`'s related-products section. Bring this up next time.
+`includes/ml_recommender.php` is already in place in `vastra/includes/`,
+and `product.php` already calls `getMLRecommendations()` for its related
+products section (with automatic fallback to the rule-based query if this
+service is unreachable). No further wiring needed — just make sure this
+service is running alongside XAMPP.
