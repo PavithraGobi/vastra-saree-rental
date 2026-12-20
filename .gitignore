@@ -6,3 +6,8 @@ uploads/sarees/*
 __pycache__/
 *.pyc
 .pytest_cache/
+.env
+.env.*
+!.env.example
+vendor/
+node_modules/
