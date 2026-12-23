@@ -4,6 +4,26 @@ VASTRA is a full-stack saree rental platform built with PHP and MySQL. Customers
 
 The project also includes a separate Python ML service for recommendation-related features and admin ML insights.
 
+## Screenshots
+
+### Home
+![VASTRA home page](docs/screenshots/home.jpg)
+
+### Collections
+![VASTRA collections](docs/screenshots/collections.jpg)
+
+### Product rental
+![VASTRA product rental page](docs/screenshots/product-rental.jpg)
+
+### Saree Search Assistant
+![VASTRA Saree Search Assistant](docs/screenshots/saree-search-assistant.jpg)
+
+### Admin dashboard
+![VASTRA admin dashboard](docs/screenshots/admin-dashboard.jpg)
+
+### Admin products
+![VASTRA admin products](docs/screenshots/admin-products.jpg)
+
 ## Features
 
 ### Customer
@@ -87,7 +107,7 @@ Admin login → dashboard → manage products → manage orders → approve retu
 
 ## Future work
 
-- Add screenshots and a short demo video
+- Add a short demo video
 - Deploy the PHP app and ML service
 - Remove hardcoded `/vastra/` paths
 - Add automated PHP syntax checks in CI
